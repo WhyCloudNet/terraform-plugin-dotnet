@@ -4,9 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Serilog;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 /// <summary>
 /// Use this class to create a default host for a Terraform plugin.

@@ -1,3 +1,3 @@
 ﻿using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("TerraformPluginDotNet.Test")]
+[assembly: InternalsVisibleTo("StudioWhy.Terraform.Plugin.Test")]

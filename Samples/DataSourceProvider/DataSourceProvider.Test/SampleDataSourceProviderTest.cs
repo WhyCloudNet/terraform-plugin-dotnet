@@ -3,9 +3,9 @@ using System.IO;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
-using TerraformPluginDotNet;
-using TerraformPluginDotNet.ResourceProvider;
-using TerraformPluginDotNet.Testing;
+using StudioWhy.Terraform.Plugin;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Testing;
 
 namespace DataSourceProvider.Test;
 

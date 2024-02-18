@@ -1,4 +1,4 @@
-﻿using TerraformPluginDotNet.Resources;
+﻿using StudioWhy.Terraform.Plugin.Resources;
 
 namespace SchemaUpgrade.PreviousVersions;
 

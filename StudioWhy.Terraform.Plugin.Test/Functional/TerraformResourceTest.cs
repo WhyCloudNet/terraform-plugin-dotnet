@@ -5,10 +5,10 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
-using TerraformPluginDotNet.ResourceProvider;
-using TerraformPluginDotNet.Testing;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Testing;
 
-namespace TerraformPluginDotNet.Test.Functional;
+namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
 [TestFixture(Category = "Functional", Explicit = true)]
 public class TerraformResourceTest

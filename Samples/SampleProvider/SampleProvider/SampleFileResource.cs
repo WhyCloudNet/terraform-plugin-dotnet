@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel;
 using MessagePack;
-using TerraformPluginDotNet.Resources;
-using TerraformPluginDotNet.Serialization;
+using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace SampleProvider;
 

@@ -1,5 +1,5 @@
 ﻿using System.Threading.Tasks;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace DataSourceProvider;
 

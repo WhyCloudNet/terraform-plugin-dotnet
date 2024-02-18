@@ -1,15 +1,15 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net7.0</TargetFramework>
-    <PackageId>TerraformPluginDotNet.Testing</PackageId>
-    <PackageProjectUrl>https://github.com/SamuelFisher/TerraformPluginDotNet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/SamuelFisher/TerraformPluginDotNet</RepositoryUrl>
+    <PackageId>StudioWhy.Terraform.Plugin.Testing</PackageId>
+    <PackageProjectUrl>https://github.com/SamuelFisher/StudioWhy.Terraform.Plugin</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/SamuelFisher/StudioWhy.Terraform.Plugin</RepositoryUrl>
     <Description>Support for writing functional tests for Terraform providers.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>SamuelFisher</Authors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TerraformPluginDotNet\TerraformPluginDotNet.csproj" />
+    <ProjectReference Include="..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
     <PackageReference Include="Nerdbank.GitVersioning">
       <Version>3.6.133</Version>
       <PrivateAssets>all</PrivateAssets>

@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using MessagePack;
 
-namespace TerraformPluginDotNet.Serialization;
+namespace StudioWhy.Terraform.Plugin.Serialization;
 
 public class DefaultDynamicValueSerializer : IDynamicValueSerializer
 {

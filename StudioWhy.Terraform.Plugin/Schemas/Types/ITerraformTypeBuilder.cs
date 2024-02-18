@@ -1,4 +1,4 @@
-﻿namespace TerraformPluginDotNet.Schemas.Types;
+﻿namespace StudioWhy.Terraform.Plugin.Schemas.Types;
 
 public interface ITerraformTypeBuilder
 {

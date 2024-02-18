@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using TerraformPluginDotNet.Services;
+using StudioWhy.Terraform.Plugin.Services;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public static class EndpointRouteBuilderExtensions
 {

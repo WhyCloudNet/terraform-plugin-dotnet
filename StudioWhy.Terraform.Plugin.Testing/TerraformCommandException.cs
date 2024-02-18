@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Text;
 
-namespace TerraformPluginDotNet.Testing;
+namespace StudioWhy.Terraform.Plugin.Testing;
 
 public class TerraformCommandException : Exception
 {

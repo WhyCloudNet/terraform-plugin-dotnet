@@ -15,7 +15,7 @@ using Org.BouncyCastle.Security;
 using Org.BouncyCastle.Utilities;
 using Org.BouncyCastle.X509;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public static class CertificateGenerator
 {

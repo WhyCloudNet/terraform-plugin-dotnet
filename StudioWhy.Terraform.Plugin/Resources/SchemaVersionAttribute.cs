@@ -1,4 +1,4 @@
-﻿namespace TerraformPluginDotNet.Resources;
+﻿namespace StudioWhy.Terraform.Plugin.Resources;
 
 /// <summary>
 /// Indicates the version of a Terraform schema to allow version upgrades.

@@ -1,10 +1,10 @@
 ﻿using System.Linq;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
-using TerraformPluginDotNet.Schemas;
-using TerraformPluginDotNet.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 
-namespace TerraformPluginDotNet.Test.Schemas;
+namespace StudioWhy.Terraform.Plugin.Test.Schemas;
 
 [TestFixture]
 public class SchemaBuilderTest

@@ -1,4 +1,4 @@
-﻿namespace TerraformPluginDotNet.Resources;
+﻿namespace StudioWhy.Terraform.Plugin.Resources;
 
 /// <summary>
 /// Indicates that a value is required.

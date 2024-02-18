@@ -1,10 +1,10 @@
 ﻿using System.Collections.Immutable;
 using System.Reflection;
-using TerraformPluginDotNet.Resources;
+using StudioWhy.Terraform.Plugin.Resources;
 using KeyAttribute = MessagePack.KeyAttribute;
 using MessagePackObject = MessagePack.MessagePackObjectAttribute;
 
-namespace TerraformPluginDotNet.Schemas.Types;
+namespace StudioWhy.Terraform.Plugin.Schemas.Types;
 
 class TerraformTypeBuilder : ITerraformTypeBuilder
 {

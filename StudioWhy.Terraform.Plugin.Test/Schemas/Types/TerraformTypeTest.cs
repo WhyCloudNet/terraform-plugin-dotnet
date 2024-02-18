@@ -1,9 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Collections.Immutable;
 using NUnit.Framework;
-using TerraformPluginDotNet.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 
-namespace TerraformPluginDotNet.Test.Schemas.Types;
+namespace StudioWhy.Terraform.Plugin.Test.Schemas.Types;
 
 [TestFixture]
 public class TerraformTypeTest

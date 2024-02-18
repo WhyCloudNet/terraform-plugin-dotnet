@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public class TerraformPluginHostOptions
 {

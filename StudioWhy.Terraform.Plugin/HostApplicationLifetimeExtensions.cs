@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public static class HostApplicationLifetimeExtensions
 {

@@ -1,5 +1,5 @@
 ﻿using System.Threading.Tasks;
-using TerraformPluginDotNet.ProviderConfig;
+using StudioWhy.Terraform.Plugin.ProviderConfig;
 
 namespace SampleProvider;
 

@@ -2,10 +2,10 @@
 using System.Collections.Generic;
 using MessagePack;
 using NUnit.Framework;
-using TerraformPluginDotNet.Resources;
-using TerraformPluginDotNet.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 
-namespace TerraformPluginDotNet.Test.Schemas.Types;
+namespace StudioWhy.Terraform.Plugin.Test.Schemas.Types;
 
 [TestFixture]
 public class TerraformTypeBuilderTest

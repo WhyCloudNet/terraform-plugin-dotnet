@@ -1,6 +1,6 @@
 ﻿using Tfplugin5;
 
-namespace TerraformPluginDotNet.ProviderConfig;
+namespace StudioWhy.Terraform.Plugin.ProviderConfig;
 
 record ProviderConfigurationRegistry(
     Schema ConfigurationSchema,

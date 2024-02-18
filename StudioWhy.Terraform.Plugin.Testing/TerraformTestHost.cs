@@ -7,9 +7,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
-namespace TerraformPluginDotNet.Testing;
+namespace StudioWhy.Terraform.Plugin.Testing;
 
 public class TerraformTestHost : IAsyncDisposable
 {
@@ -53,7 +53,7 @@ public class TerraformTestHost : IAsyncDisposable
 
     public async Task<ITerraformTestInstance> CreateTerraformTestInstanceAsync(string providerName, bool configureProvider = true, bool configureTerraform = true)
     {
-        var workDir = Path.Combine(Path.GetTempPath(), $"TerraformPluginDotNet_{Guid.NewGuid()}");
+        var workDir = Path.Combine(Path.GetTempPath(), $"StudioWhy.Terraform.Plugin_{Guid.NewGuid()}");
         Directory.CreateDirectory(workDir);
 
         var terraform = new TerraformTestInstance(_terraformBin, providerName, _port, workDir);

@@ -1,5 +1,5 @@
 ﻿using System.Security.Cryptography.X509Certificates;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public record PluginHostCertificate(X509Certificate2 Certificate);

@@ -8,6 +8,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\TerraformPluginDotNet\TerraformPluginDotNet.csproj" />
+    <ProjectReference Include="..\..\..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
   </ItemGroup>
 </Project>

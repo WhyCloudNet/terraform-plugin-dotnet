@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Threading.Tasks;
 using SchemaUpgrade.PreviousVersions;
-using TerraformPluginDotNet.ResourceProvider;
-using TerraformPluginDotNet.Serialization;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace SchemaUpgrade;
 

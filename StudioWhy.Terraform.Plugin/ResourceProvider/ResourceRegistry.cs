@@ -1,7 +1,7 @@
-﻿using TerraformPluginDotNet.Schemas;
+﻿using StudioWhy.Terraform.Plugin.Schemas;
 using Tfplugin5;
 
-namespace TerraformPluginDotNet.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
 class ResourceRegistry
 {

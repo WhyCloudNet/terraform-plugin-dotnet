@@ -1,4 +1,4 @@
-﻿namespace TerraformPluginDotNet.Serialization;
+﻿namespace StudioWhy.Terraform.Plugin.Serialization;
 
 public interface IDynamicValueSerializer
 {

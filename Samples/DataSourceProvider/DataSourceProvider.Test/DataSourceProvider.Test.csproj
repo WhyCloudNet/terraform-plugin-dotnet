@@ -9,7 +9,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.6.3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\TerraformPluginDotNet.Testing\TerraformPluginDotNet.Testing.csproj" />
+    <ProjectReference Include="..\..\..\StudioWhy.Terraform.Plugin.Testing\StudioWhy.Terraform.Plugin.Testing.csproj" />
     <ProjectReference Include="..\DataSourceProvider\DataSourceProvider.csproj" />
   </ItemGroup>
 </Project>

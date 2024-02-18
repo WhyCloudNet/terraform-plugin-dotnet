@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Threading.Tasks;
 
-namespace TerraformPluginDotNet.Testing;
+namespace StudioWhy.Terraform.Plugin.Testing;
 
 public interface ITerraformTestInstance : IDisposable
 {

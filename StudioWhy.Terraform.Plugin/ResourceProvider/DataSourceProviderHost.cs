@@ -1,7 +1,7 @@
-﻿using TerraformPluginDotNet.Serialization;
+﻿using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
-namespace TerraformPluginDotNet.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
 class DataSourceProviderHost<T>
 {

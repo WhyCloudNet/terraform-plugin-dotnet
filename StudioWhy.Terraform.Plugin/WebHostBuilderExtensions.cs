@@ -2,9 +2,9 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 public static class WebHostBuilderExtensions
 {

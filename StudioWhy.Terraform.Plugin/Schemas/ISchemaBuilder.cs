@@ -1,6 +1,6 @@
 ﻿using Tfplugin5;
 
-namespace TerraformPluginDotNet.Schemas;
+namespace StudioWhy.Terraform.Plugin.Schemas;
 
 public interface ISchemaBuilder
 {

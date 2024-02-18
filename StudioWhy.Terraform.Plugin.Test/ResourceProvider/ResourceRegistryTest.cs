@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
-using TerraformPluginDotNet.ResourceProvider;
-using TerraformPluginDotNet.Schemas;
-using TerraformPluginDotNet.Schemas.Types;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
 
-namespace TerraformPluginDotNet.Test.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
 [TestFixture]
 public class ResourceRegistryTest

@@ -1,6 +1,6 @@
-﻿using TerraformPluginDotNet.Serialization;
+﻿using StudioWhy.Terraform.Plugin.Serialization;
 
-namespace TerraformPluginDotNet.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
 /// <summary>
 /// Default implementation of a resource upgrader that does nothing, and assumes

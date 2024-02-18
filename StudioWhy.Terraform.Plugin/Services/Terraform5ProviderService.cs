@@ -1,11 +1,11 @@
 ﻿using Grpc.Core;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using TerraformPluginDotNet.ProviderConfig;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ProviderConfig;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 using Tfplugin5;
 
-namespace TerraformPluginDotNet.Services;
+namespace StudioWhy.Terraform.Plugin.Services;
 
 class Terraform5ProviderService : Provider.ProviderBase
 {

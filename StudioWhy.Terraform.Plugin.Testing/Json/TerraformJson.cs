@@ -3,7 +3,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace TerraformPluginDotNet.Testing.Json;
+namespace StudioWhy.Terraform.Plugin.Testing.Json;
 
 // See https://www.terraform.io/internals/json-format#plan-representation
 public record TerraformJsonPlan

@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using TerraformPluginDotNet.ProviderConfig;
-using TerraformPluginDotNet.ResourceProvider;
-using TerraformPluginDotNet.Schemas;
-using TerraformPluginDotNet.Schemas.Types;
-using TerraformPluginDotNet.Serialization;
+using StudioWhy.Terraform.Plugin.ProviderConfig;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Serialization;
 
-namespace TerraformPluginDotNet;
+namespace StudioWhy.Terraform.Plugin;
 
 /// <summary>
 /// Use the extensions in this class for more granular configuration of the Terraform plugin.

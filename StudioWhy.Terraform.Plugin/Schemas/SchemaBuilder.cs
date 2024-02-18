@@ -2,12 +2,12 @@
 using System.Reflection;
 using Google.Protobuf;
 using Microsoft.Extensions.Logging;
-using TerraformPluginDotNet.Resources;
-using TerraformPluginDotNet.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
 using KeyAttribute = MessagePack.KeyAttribute;
 
-namespace TerraformPluginDotNet.Schemas;
+namespace StudioWhy.Terraform.Plugin.Schemas;
 
 class SchemaBuilder : ISchemaBuilder
 {

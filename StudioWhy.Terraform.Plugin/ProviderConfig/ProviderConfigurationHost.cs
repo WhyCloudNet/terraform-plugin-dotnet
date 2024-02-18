@@ -1,7 +1,7 @@
-﻿using TerraformPluginDotNet.Serialization;
+﻿using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
-namespace TerraformPluginDotNet.ProviderConfig;
+namespace StudioWhy.Terraform.Plugin.ProviderConfig;
 
 class ProviderConfigurationHost<T>
 {

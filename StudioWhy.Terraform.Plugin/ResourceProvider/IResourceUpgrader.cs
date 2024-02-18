@@ -1,4 +1,4 @@
-﻿namespace TerraformPluginDotNet.ResourceProvider;
+﻿namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
 /// <summary>
 /// Upgrades resource state from previous schema versions to the latest version.

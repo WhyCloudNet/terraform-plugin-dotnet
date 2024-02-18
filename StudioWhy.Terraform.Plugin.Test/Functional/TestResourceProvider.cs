@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
-namespace TerraformPluginDotNet.Test.Functional;
+namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
 class TestResourceProvider : IResourceProvider<TestResource>
 {

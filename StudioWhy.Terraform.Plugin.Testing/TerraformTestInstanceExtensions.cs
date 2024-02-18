@@ -1,9 +1,9 @@
 ﻿using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
-using TerraformPluginDotNet.Testing.Json;
+using StudioWhy.Terraform.Plugin.Testing.Json;
 
-namespace TerraformPluginDotNet.Testing;
+namespace StudioWhy.Terraform.Plugin.Testing;
 
 public static class TerraformTestInstanceExtensions
 {

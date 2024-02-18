@@ -2,7 +2,7 @@
 using MessagePack;
 using MessagePack.Formatters;
 
-namespace TerraformPluginDotNet.Serialization;
+namespace StudioWhy.Terraform.Plugin.Serialization;
 
 public class ComputedStringValueFormatter : IMessagePackFormatter<string?>
 {

@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using TerraformPluginDotNet;
-using TerraformPluginDotNet.ResourceProvider;
+using StudioWhy.Terraform.Plugin;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace SampleProvider;
 
