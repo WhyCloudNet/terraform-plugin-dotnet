@@ -1,4 +1,5 @@
 ﻿using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using StudioWhy.Terraform.Plugin.Resources;
 using KeyAttribute = MessagePack.KeyAttribute;
@@ -6,8 +7,20 @@ using MessagePackObject = MessagePack.MessagePackObjectAttribute;
 
 namespace StudioWhy.Terraform.Plugin.Schemas.Types;
 
-class TerraformTypeBuilder : ITerraformTypeBuilder
+public sealed class TerraformTypeBuilder : ITerraformTypeBuilder
 {
+    private static readonly Type[] _tupleTypes = new[]
+    {
+        typeof(Tuple<>),
+        typeof(Tuple<,>),
+        typeof(Tuple<,,>),
+        typeof(Tuple<,,,>),
+        typeof(Tuple<,,,,>),
+        typeof(Tuple<,,,,,>),
+        typeof(Tuple<,,,,,,>),
+        typeof(Tuple<,,,,,,,>),
+    };
+
     public TerraformType GetTerraformType(Type t)
     {
         if (t.IsValueType && Nullable.GetUnderlyingType(t) is Type underlyingType)
@@ -30,82 +43,14 @@ class TerraformTypeBuilder : ITerraformTypeBuilder
             return new TerraformType.TfBool();
         }
 
-        var genericType = t.IsGenericType ? t.GetGenericTypeDefinition() : null;
+        Type? genericType = t.IsGenericType ? t.GetGenericTypeDefinition() : null;
 
-        if (genericType == typeof(Tuple<>))
+        foreach (Type tupleType in _tupleTypes)
         {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type));
-        }
-
-        if (genericType == typeof(Tuple<,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type));
-        }
-
-        if (genericType == typeof(Tuple<,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type));
-        }
-
-        if (genericType == typeof(Tuple<,,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            var el3Type = GetTerraformType(t.GenericTypeArguments[3]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type, el3Type));
-        }
-
-        if (genericType == typeof(Tuple<,,,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            var el3Type = GetTerraformType(t.GenericTypeArguments[3]);
-            var el4Type = GetTerraformType(t.GenericTypeArguments[4]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type, el3Type, el4Type));
-        }
-
-        if (genericType == typeof(Tuple<,,,,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            var el3Type = GetTerraformType(t.GenericTypeArguments[3]);
-            var el4Type = GetTerraformType(t.GenericTypeArguments[4]);
-            var el5Type = GetTerraformType(t.GenericTypeArguments[5]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type, el3Type, el4Type, el5Type));
-        }
-
-        if (genericType == typeof(Tuple<,,,,,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            var el3Type = GetTerraformType(t.GenericTypeArguments[3]);
-            var el4Type = GetTerraformType(t.GenericTypeArguments[4]);
-            var el5Type = GetTerraformType(t.GenericTypeArguments[5]);
-            var el6Type = GetTerraformType(t.GenericTypeArguments[6]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type, el3Type, el4Type, el5Type, el6Type));
-        }
-
-        if (genericType == typeof(Tuple<,,,,,,,>))
-        {
-            var el0Type = GetTerraformType(t.GenericTypeArguments[0]);
-            var el1Type = GetTerraformType(t.GenericTypeArguments[1]);
-            var el2Type = GetTerraformType(t.GenericTypeArguments[2]);
-            var el3Type = GetTerraformType(t.GenericTypeArguments[3]);
-            var el4Type = GetTerraformType(t.GenericTypeArguments[4]);
-            var el5Type = GetTerraformType(t.GenericTypeArguments[5]);
-            var el6Type = GetTerraformType(t.GenericTypeArguments[6]);
-            var el7Type = GetTerraformType(t.GenericTypeArguments[7]);
-            return new TerraformType.TfTuple(ImmutableList.Create(el0Type, el1Type, el2Type, el3Type, el4Type, el5Type, el6Type, el7Type));
+            if (TryGetTupleType(tupleType, genericType, t, out TerraformType.TfTuple? tfType))
+            {
+                return tfType;
+            }
         }
 
         var genericInterfaces = t.GetInterfaces()
@@ -132,6 +77,19 @@ class TerraformTypeBuilder : ITerraformTypeBuilder
         }
 
         return GetTerraformTypeAsObject(t);
+    }
+
+    private bool TryGetTupleType(Type tupleType, Type? genericType, Type t, [NotNullWhen(true)] out TerraformType.TfTuple? tfType)
+    {
+        if (genericType != tupleType)
+        {
+            tfType = default;
+            return false;
+        }
+
+        ImmutableList<TerraformType> elementTypes = t.GenericTypeArguments.Select(GetTerraformType).ToImmutableList();
+        tfType = new(elementTypes);
+        return true;
     }
 
     private TerraformType GetTerraformTypeAsObject(Type t)
