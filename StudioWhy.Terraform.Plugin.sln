@@ -3,30 +3,30 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.1.32421.90
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TerraformPluginDotNet", "TerraformPluginDotNet\TerraformPluginDotNet.csproj", "{970720D7-EB60-4FED-B018-1FB4D3BE6476}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StudioWhy.Terraform.Plugin", "StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj", "{970720D7-EB60-4FED-B018-1FB4D3BE6476}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{6C058BAB-F093-4BC1-A3B5-64E3CD34080E}"
 	ProjectSection(SolutionItems) = preProject
 		.editorconfig = .editorconfig
 	EndProjectSection
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{50C52917-AE5D-4F53-BA93-092CB6D76025}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Samples", "Samples", "{50C52917-AE5D-4F53-BA93-092CB6D76025}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TerraformPluginDotNet.Test", "TerraformPluginDotNet.Test\TerraformPluginDotNet.Test.csproj", "{EE43AB61-09E2-4464-835E-C52D35AC4CB3}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StudioWhy.Terraform.Plugin.Test", "StudioWhy.Terraform.Plugin.Test\StudioWhy.Terraform.Plugin.Test.csproj", "{EE43AB61-09E2-4464-835E-C52D35AC4CB3}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SampleProvider", "samples\SampleProvider\SampleProvider\SampleProvider.csproj", "{BA1A484A-E4B4-4D8C-8BF5-99B55F69A3FA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SampleProvider", "Samples\SampleProvider\SampleProvider\SampleProvider.csproj", "{BA1A484A-E4B4-4D8C-8BF5-99B55F69A3FA}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SampleProvider.Test", "samples\SampleProvider\SampleProvider.Test\SampleProvider.Test.csproj", "{1A658183-230D-4CED-A410-A088ADA43945}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SampleProvider.Test", "Samples\SampleProvider\SampleProvider.Test\SampleProvider.Test.csproj", "{1A658183-230D-4CED-A410-A088ADA43945}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "TerraformPluginDotNet.Testing", "TerraformPluginDotNet.Testing\TerraformPluginDotNet.Testing.csproj", "{0168B353-B5D4-45DF-8372-5BBEE1B6A6C4}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "StudioWhy.Terraform.Plugin.Testing", "StudioWhy.Terraform.Plugin.Testing\StudioWhy.Terraform.Plugin.Testing.csproj", "{0168B353-B5D4-45DF-8372-5BBEE1B6A6C4}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchemaUpgrade", "samples\SchemaUpgrade\SchemaUpgrade\SchemaUpgrade.csproj", "{0FC32FFB-42DA-493A-AEF3-69A82E743237}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchemaUpgrade", "Samples\SchemaUpgrade\SchemaUpgrade\SchemaUpgrade.csproj", "{0FC32FFB-42DA-493A-AEF3-69A82E743237}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchemaUpgrade.Test", "samples\SchemaUpgrade\SchemaUpgrade.Test\SchemaUpgrade.Test.csproj", "{7FF7611C-FB28-476E-B821-B0AC97DFA5F8}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SchemaUpgrade.Test", "Samples\SchemaUpgrade\SchemaUpgrade.Test\SchemaUpgrade.Test.csproj", "{7FF7611C-FB28-476E-B821-B0AC97DFA5F8}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider", "samples\DataSourceProvider\DataSourceProvider\DataSourceProvider.csproj", "{98403831-CB6A-4B24-B829-7ACCB78F423A}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider", "Samples\DataSourceProvider\DataSourceProvider\DataSourceProvider.csproj", "{98403831-CB6A-4B24-B829-7ACCB78F423A}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider.Test", "samples\DataSourceProvider\DataSourceProvider.Test\DataSourceProvider.Test.csproj", "{ADBDFDA9-7C8F-467D-94A4-12DDDDCE82AA}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider.Test", "Samples\DataSourceProvider\DataSourceProvider.Test\DataSourceProvider.Test.csproj", "{ADBDFDA9-7C8F-467D-94A4-12DDDDCE82AA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
