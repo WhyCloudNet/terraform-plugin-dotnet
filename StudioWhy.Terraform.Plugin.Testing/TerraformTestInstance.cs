@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace StudioWhy.Terraform.Plugin.Testing;
 
-class TerraformTestInstance : ITerraformTestInstance
+public sealed class TerraformTestInstance : ITerraformTestInstance
 {
     private readonly string _terraformBin;
     private readonly string _providerName;

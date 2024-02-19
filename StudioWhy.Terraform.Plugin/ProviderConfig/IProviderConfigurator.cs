@@ -1,6 +1,6 @@
 ﻿namespace StudioWhy.Terraform.Plugin.ProviderConfig;
 
-public interface IProviderConfigurator<T>
+public interface IProviderConfigurator<in T>
 {
     Task ConfigureAsync(T config);
 }
