@@ -1,6 +1,5 @@
 ﻿using Grpc.Core;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using StudioWhy.Terraform.Plugin.ProviderConfig;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using Tfplugin5;
@@ -9,20 +8,17 @@ namespace StudioWhy.Terraform.Plugin.Services;
 
 class Terraform5ProviderService : Provider.ProviderBase
 {
-    private readonly ILogger<Terraform5ProviderService> _logger;
     private readonly IHostApplicationLifetime _lifetime;
     private readonly ResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
     private readonly ProviderConfigurationRegistry? _providerConfiguration;
 
     public Terraform5ProviderService(
-        ILogger<Terraform5ProviderService> logger,
         IHostApplicationLifetime lifetime,
         ResourceRegistry resourceRegistry,
         IServiceProvider serviceProvider,
         ProviderConfigurationRegistry? providerConfiguration = null)
     {
-        _logger = logger;
         _lifetime = lifetime;
         _resourceRegistry = resourceRegistry;
         _serviceProvider = serviceProvider;
@@ -67,7 +63,7 @@ class Terraform5ProviderService : Provider.ProviderBase
     {
         if (!_resourceRegistry.Types.TryGetValue(request.TypeName, out var resourceType))
         {
-            return Task.FromResult(new Tfplugin5.PlanResourceChange.Types.Response
+            return Task.FromResult(new PlanResourceChange.Types.Response
             {
                 Diagnostics =
                     {

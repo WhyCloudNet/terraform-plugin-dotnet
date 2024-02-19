@@ -20,7 +20,6 @@ public static class TerraformTestInstanceExtensions
     public static async Task<TerraformJsonPlan> PlanWithOutputAsync(this ITerraformTestInstance terraform)
     {
         var tmp = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        Directory.CreateDirectory(tmp);
 
         try
         {
