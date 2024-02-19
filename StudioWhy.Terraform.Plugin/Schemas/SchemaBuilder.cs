@@ -1,11 +1,10 @@
-﻿using System.ComponentModel;
-using System.Reflection;
+﻿using System.Reflection;
 using Google.Protobuf;
 using Microsoft.Extensions.Logging;
 using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
-using KeyAttribute = MessagePack.KeyAttribute;
 
 namespace StudioWhy.Terraform.Plugin.Schemas;
 
@@ -13,11 +12,13 @@ class SchemaBuilder : ISchemaBuilder
 {
     private readonly ILogger<SchemaBuilder> _logger;
     private readonly ITerraformTypeBuilder _typeBuilder;
+    private readonly ITerraformAttributeResolver _attributeResolver;
 
-    public SchemaBuilder(ILogger<SchemaBuilder> logger, ITerraformTypeBuilder typeBuilder)
+    public SchemaBuilder(ILogger<SchemaBuilder> logger, ITerraformTypeBuilder typeBuilder, ITerraformAttributeResolver attributeResolver)
     {
         _logger = logger;
         _typeBuilder = typeBuilder;
+        _attributeResolver = attributeResolver;
     }
 
     public Schema BuildSchema(Type type)
@@ -31,28 +32,24 @@ class SchemaBuilder : ISchemaBuilder
         var properties = type.GetProperties();
 
         var block = new Schema.Types.Block();
-        foreach (var property in properties)
+        foreach (PropertyInfo property in properties)
         {
-            var key = property.GetCustomAttribute<KeyAttribute>() ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {property.Name} in {type.Name}.");
+            string key = _attributeResolver.GetKey(property);
 
-            var description = property.GetCustomAttribute<DescriptionAttribute>();
-            var required = TerraformTypeBuilder.IsRequiredAttribute(property);
-            var computed = property.GetCustomAttribute<ComputedAttribute>() != null;
-            var terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
-
-            if (terraformType is TerraformType.TfObject _ && !required)
-            {
-                throw new InvalidOperationException("Optional object types are not supported.");
-            }
+            string? description = _attributeResolver.GetDescription(property);
+            bool required = _attributeResolver.IsRequired(property);
+            bool computed = _attributeResolver.IsComputed(property);
+            bool optional = _attributeResolver.IsOptional(property) ?? !required;
+            TerraformType terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
 
             block.Attributes.Add(new Schema.Types.Attribute
             {
-                Name = key.StringKey,
+                Name = key,
                 Type = ByteString.CopyFromUtf8(terraformType.ToJson()),
-                Description = description?.Description,
-                Optional = !required,
+                Description = description,
                 Required = required,
                 Computed = computed,
+                Optional = optional,
             });
         }
 

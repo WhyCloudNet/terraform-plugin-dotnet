@@ -2,6 +2,7 @@
 using StudioWhy.Terraform.Plugin.ProviderConfig;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using StudioWhy.Terraform.Plugin.Serialization;
 
@@ -15,6 +16,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddTerraformPluginCore(this IServiceCollection services)
     {
+        services.AddTransient<ITerraformAttributeResolver, TerraformAttributeResolver>();
         services.AddTransient<ITerraformTypeBuilder, TerraformTypeBuilder>();
         services.AddTransient<ISchemaBuilder, SchemaBuilder>();
         services.AddTransient(typeof(ProviderConfigurationHost<>));

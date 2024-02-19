@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Test.Schemas;
@@ -16,7 +17,8 @@ public class SchemaBuilderTest
     {
         _schemaBuilder = new SchemaBuilder(
             NullLogger<SchemaBuilder>.Instance,
-            new TerraformTypeBuilder());
+            new TerraformTypeBuilder(),
+            new TerraformAttributeResolver());
     }
 
     [Test]

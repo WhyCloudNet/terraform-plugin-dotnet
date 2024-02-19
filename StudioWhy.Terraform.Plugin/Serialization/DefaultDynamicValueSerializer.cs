@@ -3,7 +3,7 @@ using MessagePack;
 
 namespace StudioWhy.Terraform.Plugin.Serialization;
 
-public class DefaultDynamicValueSerializer : IDynamicValueSerializer
+public sealed class DefaultDynamicValueSerializer : IDynamicValueSerializer
 {
     public T DeserializeJson<T>(ReadOnlyMemory<byte> value)
     {
