@@ -32,4 +32,9 @@ public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
     {
         return TerraformTypeBuilder.IsRequiredAttribute(property);
     }
+
+    public bool ShouldIgnore(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<IgnoreMemberAttribute>() is not null;
+    }
 }

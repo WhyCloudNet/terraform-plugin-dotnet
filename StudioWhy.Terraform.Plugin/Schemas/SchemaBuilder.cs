@@ -34,6 +34,11 @@ class SchemaBuilder : ISchemaBuilder
         var block = new Schema.Types.Block();
         foreach (PropertyInfo property in properties)
         {
+            if (_attributeResolver.ShouldIgnore(property))
+            {
+                continue;
+            }
+
             string key = _attributeResolver.GetKey(property);
 
             string? description = _attributeResolver.GetDescription(property);
