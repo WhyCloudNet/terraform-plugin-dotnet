@@ -4,6 +4,8 @@ namespace StudioWhy.Terraform.Plugin.Schemas.Attributes;
 
 public interface ITerraformAttributeResolver
 {
+    long? GetSchemaVersion(Type type);
+
     bool ShouldIgnore(PropertyInfo property);
 
     string GetKey(PropertyInfo property);

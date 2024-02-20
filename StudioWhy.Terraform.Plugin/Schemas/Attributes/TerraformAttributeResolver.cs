@@ -8,14 +8,20 @@ namespace StudioWhy.Terraform.Plugin.Schemas.Attributes;
 
 public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
 {
-    public string? GetDescription(PropertyInfo property)
+    public long? GetSchemaVersion(Type type)
     {
-        return property.GetCustomAttribute<DescriptionAttribute>()?.Description;
+        SchemaVersionAttribute? schemaVersionAttribute = type.GetCustomAttribute<SchemaVersionAttribute>();
+        return schemaVersionAttribute?.SchemaVersion;
     }
 
     public string GetKey(PropertyInfo property)
     {
         return property.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {property.Name} in {property.DeclaringType?.Name}.");
+    }
+
+    public string? GetDescription(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<DescriptionAttribute>()?.Description;
     }
 
     public bool IsComputed(PropertyInfo property)

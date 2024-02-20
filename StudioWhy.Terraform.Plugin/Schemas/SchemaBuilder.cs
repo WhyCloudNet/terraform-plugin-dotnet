@@ -23,15 +23,15 @@ class SchemaBuilder : ISchemaBuilder
 
     public Schema BuildSchema(Type type)
     {
-        var schemaVersionAttribute = type.GetCustomAttribute<SchemaVersionAttribute>();
-        if (schemaVersionAttribute == null)
+        long? schemaVersion = _attributeResolver.GetSchemaVersion(type);
+        if (schemaVersion is null)
         {
             _logger.LogWarning($"Missing {nameof(SchemaVersionAttribute)} when generating schema for {type.FullName}.");
         }
 
-        var properties = type.GetProperties();
+        PropertyInfo[] properties = type.GetProperties();
 
-        var block = new Schema.Types.Block();
+        Schema.Types.Block block = new();
         foreach (PropertyInfo property in properties)
         {
             if (_attributeResolver.ShouldIgnore(property))
@@ -58,9 +58,9 @@ class SchemaBuilder : ISchemaBuilder
             });
         }
 
-        return new Schema
+        return new()
         {
-            Version = schemaVersionAttribute?.SchemaVersion ?? 0,
+            Version = schemaVersion ?? 0,
             Block = block,
         };
     }
