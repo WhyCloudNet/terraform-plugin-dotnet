@@ -1,4 +1,4 @@
-﻿namespace StudioWhy.Terraform.Plugin.Resources;
+﻿namespace StudioWhy.Terraform.Plugin.Attributes;
 
 /// <summary>
 /// Indicates that a value is required.

@@ -26,6 +26,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\StudioWhy.Terraform.Plugin.Attributes\StudioWhy.Terraform.Plugin.Attributes.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="serilog.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

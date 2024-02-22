@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel;
 using MessagePack;
-using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Attributes;
 using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace DataSourceProvider;

@@ -1,4 +1,4 @@
-﻿using StudioWhy.Terraform.Plugin.Resources;
+﻿using StudioWhy.Terraform.Plugin.Attributes;
 
 namespace SchemaUpgrade.PreviousVersions;
 

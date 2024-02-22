@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using MessagePack;
 using NUnit.Framework;
-using StudioWhy.Terraform.Plugin.Resources;
+using StudioWhy.Terraform.Plugin.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Test.Schemas.Types;
