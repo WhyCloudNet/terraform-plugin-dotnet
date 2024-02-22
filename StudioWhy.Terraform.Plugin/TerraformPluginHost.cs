@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Serilog;
-using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace StudioWhy.Terraform.Plugin;
 

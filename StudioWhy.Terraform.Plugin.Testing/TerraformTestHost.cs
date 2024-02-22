@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace StudioWhy.Terraform.Plugin.Testing;

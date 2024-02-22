@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
-using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Testing;
 

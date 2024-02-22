@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
 using StudioWhy.Terraform.Plugin.ProviderConfig;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas;

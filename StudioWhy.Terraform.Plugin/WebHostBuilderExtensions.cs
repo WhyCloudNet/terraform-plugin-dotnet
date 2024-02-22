@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace StudioWhy.Terraform.Plugin;
 
