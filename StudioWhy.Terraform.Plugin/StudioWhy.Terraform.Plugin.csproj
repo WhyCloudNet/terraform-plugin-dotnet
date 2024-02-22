@@ -26,7 +26,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\StudioWhy.Terraform.Plugin.Attributes\StudioWhy.Terraform.Plugin.Attributes.csproj" />
+    <ProjectReference Include="..\StudioWhy.Terraform.Plugin.Annotations\StudioWhy.Terraform.Plugin.Annotations.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Update="serilog.json">

@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using MessagePack;
-using StudioWhy.Terraform.Plugin.Attributes;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Schemas.Attributes;

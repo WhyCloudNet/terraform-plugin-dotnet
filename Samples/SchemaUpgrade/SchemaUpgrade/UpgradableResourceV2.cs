@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel;
 using MessagePack;
-using StudioWhy.Terraform.Plugin.Attributes;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace SchemaUpgrade;

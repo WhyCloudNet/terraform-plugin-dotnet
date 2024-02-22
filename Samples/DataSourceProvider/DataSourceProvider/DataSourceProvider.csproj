@@ -17,9 +17,6 @@
       <TerraformTarget Condition="'$(RuntimeIdentifier)'=='win-x64'">windows_amd64</TerraformTarget>
       <TerraformTarget Condition="'$(RuntimeIdentifier)'=='linux-x64'">linux_amd64</TerraformTarget>
     </PropertyGroup>
-    <ZipDirectory
-      SourceDirectory="$(OutputPath)\publish\"
-      DestinationFile="$(OutputPath)\..\$(AssemblyName)_$(Version)_$(TerraformTarget).zip"
-      Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(OutputPath)\publish\" DestinationFile="$(OutputPath)\..\$(AssemblyName)_$(Version)_$(TerraformTarget).zip" Overwrite="true" />
   </Target>
 </Project>

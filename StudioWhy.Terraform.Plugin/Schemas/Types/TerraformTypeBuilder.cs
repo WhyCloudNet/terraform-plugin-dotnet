@@ -1,7 +1,7 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using StudioWhy.Terraform.Plugin.Attributes;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using KeyAttribute = MessagePack.KeyAttribute;
 using MessagePackObject = MessagePack.MessagePackObjectAttribute;
 

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using StudioWhy.Terraform.Plugin.Annotations.Interfaces;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 

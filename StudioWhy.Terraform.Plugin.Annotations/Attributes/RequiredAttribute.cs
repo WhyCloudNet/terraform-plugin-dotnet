@@ -1,4 +1,4 @@
-﻿namespace StudioWhy.Terraform.Plugin.Attributes;
+﻿namespace StudioWhy.Terraform.Plugin.Annotations.Attributes;
 
 /// <summary>
 /// Indicates that a value is required.

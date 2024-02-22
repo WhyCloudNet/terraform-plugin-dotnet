@@ -28,7 +28,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider", "Sampl
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DataSourceProvider.Test", "Samples\DataSourceProvider\DataSourceProvider.Test\DataSourceProvider.Test.csproj", "{ADBDFDA9-7C8F-467D-94A4-12DDDDCE82AA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudioWhy.Terraform.Plugin.Attributes", "StudioWhy.Terraform.Plugin.Attributes\StudioWhy.Terraform.Plugin.Attributes.csproj", "{421B9551-4B74-4876-B2F4-A5907215DD3E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudioWhy.Terraform.Plugin.Annotations", "StudioWhy.Terraform.Plugin.Annotations\StudioWhy.Terraform.Plugin.Annotations.csproj", "{421B9551-4B74-4876-B2F4-A5907215DD3E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

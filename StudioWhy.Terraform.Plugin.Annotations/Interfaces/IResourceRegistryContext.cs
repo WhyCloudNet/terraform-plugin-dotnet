@@ -1,4 +1,4 @@
-﻿namespace StudioWhy.Terraform.Plugin.ResourceProvider;
+﻿namespace StudioWhy.Terraform.Plugin.Annotations.Interfaces;
 
 public interface IResourceRegistryContext
 {

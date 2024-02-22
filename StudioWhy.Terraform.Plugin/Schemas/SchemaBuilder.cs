@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using Google.Protobuf;
 using Microsoft.Extensions.Logging;
-using StudioWhy.Terraform.Plugin.Attributes;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
