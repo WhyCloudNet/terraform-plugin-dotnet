@@ -1,16 +1,15 @@
 ﻿using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using MessagePack;
 using StudioWhy.Terraform.Plugin.Annotations.Attributes;
-using KeyAttribute = MessagePack.KeyAttribute;
-using MessagePackObject = MessagePack.MessagePackObjectAttribute;
 
 namespace StudioWhy.Terraform.Plugin.Schemas.Types;
 
-public sealed class TerraformTypeBuilder : ITerraformTypeBuilder
+public class TerraformTypeBuilder : ITerraformTypeBuilder
 {
-    private static readonly Type[] _tupleTypes = new[]
-    {
+    protected static readonly Type[] _tupleTypes =
+    [
         typeof(Tuple<>),
         typeof(Tuple<,>),
         typeof(Tuple<,,>),
@@ -19,9 +18,9 @@ public sealed class TerraformTypeBuilder : ITerraformTypeBuilder
         typeof(Tuple<,,,,,>),
         typeof(Tuple<,,,,,,>),
         typeof(Tuple<,,,,,,,>),
-    };
+    ];
 
-    public TerraformType GetTerraformType(Type t)
+    public virtual TerraformType GetTerraformType(Type t)
     {
         if (t.IsValueType && Nullable.GetUnderlyingType(t) is Type underlyingType)
         {
@@ -33,7 +32,7 @@ public sealed class TerraformTypeBuilder : ITerraformTypeBuilder
             return new TerraformType.TfString();
         }
 
-        if (t == typeof(int) || t == typeof(float) || t == typeof(double))
+        if (t == typeof(int) || t == typeof(float) || t == typeof(double) || t.IsEnum)
         {
             return new TerraformType.TfNumber();
         }
@@ -94,12 +93,12 @@ public sealed class TerraformTypeBuilder : ITerraformTypeBuilder
 
     private TerraformType GetTerraformTypeAsObject(Type t)
     {
-        if (t.GetCustomAttribute<MessagePackObject>() == null)
+        if (t.GetCustomAttribute<MessagePackObjectAttribute>() is null)
         {
-            throw new InvalidOperationException($"Type {t.Name} is represented as a Terraform object, but is missing a {nameof(MessagePackObject)} attribute.");
+            throw new InvalidOperationException($"Type {t.Name} is represented as a Terraform object, but is missing a {nameof(MessagePackObjectAttribute)} attribute.");
         }
 
-        var properties = t.GetProperties();
+        var properties = t.GetProperties().Where(prop => prop.GetCustomAttribute<IgnoreMemberAttribute>() is null);
         var attrTypes = properties.ToDictionary(
             prop => prop.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {prop.Name} in {t.Name}."),
             prop => GetTerraformType(prop.PropertyType));
