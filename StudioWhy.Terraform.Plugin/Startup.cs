@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace StudioWhy.Terraform.Plugin;
@@ -19,9 +20,10 @@ class Startup
         IApplicationBuilder app,
         IHostApplicationLifetime lifetime,
         IWebHostEnvironment env,
+        ILoggerFactory loggerFactory,
         IOptions<TerraformPluginHostOptions> pluginHostOptions)
     {
-        lifetime.InitializeTerraformPlugin(app, pluginHostOptions);
+        lifetime.InitializeTerraformPlugin(loggerFactory.CreateLogger<Startup>(), app, pluginHostOptions);
 
         if (env.IsDevelopment())
         {
