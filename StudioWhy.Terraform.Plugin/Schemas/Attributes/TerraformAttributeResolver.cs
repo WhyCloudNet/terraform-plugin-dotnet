@@ -43,4 +43,14 @@ public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
     {
         return property.GetCustomAttribute<IgnoreMemberAttribute>() is not null;
     }
+
+    public bool IsSensitive(PropertyInfo property)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool IsDeprecated(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<ObsoleteAttribute>() is not null;
+    }
 }

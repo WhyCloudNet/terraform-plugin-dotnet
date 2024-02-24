@@ -17,4 +17,8 @@ public interface ITerraformAttributeResolver
     bool IsComputed(PropertyInfo property);
 
     bool? IsOptional(PropertyInfo property);
+
+    bool IsSensitive(PropertyInfo property);
+
+    bool IsDeprecated(PropertyInfo property);
 }

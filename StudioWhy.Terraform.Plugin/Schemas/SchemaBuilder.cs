@@ -45,6 +45,8 @@ class SchemaBuilder : ISchemaBuilder
             bool required = _attributeResolver.IsRequired(property);
             bool computed = _attributeResolver.IsComputed(property);
             bool optional = _attributeResolver.IsOptional(property) ?? !required;
+            bool sensitive = _attributeResolver.IsSensitive(property);
+            bool depricated = _attributeResolver.IsDeprecated(property);
             TerraformType terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
 
             block.Attributes.Add(new Schema.Types.Attribute
@@ -55,6 +57,8 @@ class SchemaBuilder : ISchemaBuilder
                 Required = required,
                 Computed = computed,
                 Optional = optional,
+                Sensitive = sensitive,
+                Deprecated = depricated,
             });
         }
 
