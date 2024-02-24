@@ -46,7 +46,7 @@ public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
 
     public bool IsSensitive(PropertyInfo property)
     {
-        throw new NotImplementedException();
+        return property.GetCustomAttribute<SensitiveAttribute>() is not null;
     }
 
     public bool IsDeprecated(PropertyInfo property)
