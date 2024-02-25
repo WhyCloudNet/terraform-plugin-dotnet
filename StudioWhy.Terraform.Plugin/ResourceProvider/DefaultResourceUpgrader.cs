@@ -6,7 +6,7 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// Default implementation of a resource upgrader that does nothing, and assumes
 /// previous versions can be deserialized from JSON into the latest schema version.
 /// </summary>
-class DefaultResourceUpgrader<T> : IResourceUpgrader<T>
+public sealed class DefaultResourceUpgrader<T> : IResourceUpgrader<T>
 {
     private readonly IDynamicValueSerializer _serializer;
 
