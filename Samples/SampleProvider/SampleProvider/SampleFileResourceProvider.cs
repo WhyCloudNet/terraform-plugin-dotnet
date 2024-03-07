@@ -34,7 +34,7 @@ public class SampleFileResourceProvider : IResourceProvider<SampleFileResource>
         return Task.CompletedTask;
     }
 
-    public async Task<SampleFileResource> ReadAsync(SampleFileResource resource)
+    public async Task<SampleFileResource?> ReadAsync(SampleFileResource resource)
     {
         var content = await File.ReadAllTextAsync(resource.Path);
         resource.Content = content;

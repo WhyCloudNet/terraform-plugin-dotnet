@@ -6,7 +6,7 @@ using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.Schemas;
+namespace StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
 
 class SchemaBuilder : ISchemaBuilder
 {

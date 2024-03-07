@@ -1,7 +1,7 @@
 ﻿using Grpc.Core;
 using Microsoft.Extensions.Hosting;
-using StudioWhy.Terraform.Plugin.ProviderConfig;
-using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 using Tfplugin5;
 
 namespace StudioWhy.Terraform.Plugin.Services;

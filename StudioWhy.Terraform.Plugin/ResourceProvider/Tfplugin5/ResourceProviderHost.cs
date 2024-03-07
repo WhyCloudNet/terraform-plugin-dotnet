@@ -1,7 +1,7 @@
 ﻿using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 
 class ResourceProviderHost<T>
 {
@@ -35,7 +35,7 @@ class ResourceProviderHost<T>
         var current = DeserializeDynamicValue(request.CurrentState);
 
         var read = await _resourceProvider.ReadAsync(current);
-        var readSerialized = SerializeDynamicValue(read);
+        var readSerialized = read is null ? null : SerializeDynamicValue(read);
 
         return new ReadResource.Types.Response
         {

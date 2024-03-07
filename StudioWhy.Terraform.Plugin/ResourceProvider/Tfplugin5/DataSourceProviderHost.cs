@@ -1,7 +1,7 @@
 ﻿using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 
 class DataSourceProviderHost<T>
 {

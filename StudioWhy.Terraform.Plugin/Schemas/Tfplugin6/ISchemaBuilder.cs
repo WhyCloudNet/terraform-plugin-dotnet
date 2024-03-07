@@ -1,6 +1,6 @@
-﻿using Tfplugin5;
+﻿using Tfplugin6;
 
-namespace StudioWhy.Terraform.Plugin.Schemas;
+namespace StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
 
 public interface ISchemaBuilder
 {

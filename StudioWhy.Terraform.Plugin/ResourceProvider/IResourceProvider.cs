@@ -6,7 +6,7 @@ public interface IResourceProvider<T>
 
     Task<T> CreateAsync(T planned);
 
-    Task<T> ReadAsync(T resource);
+    Task<T?> ReadAsync(T resource);
 
     Task<T> UpdateAsync(T? prior, T planned);
 

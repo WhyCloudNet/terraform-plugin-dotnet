@@ -1,7 +1,7 @@
-﻿using StudioWhy.Terraform.Plugin.Schemas;
+﻿using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.ResourceProvider;
+namespace StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 
 class ResourceRegistry
 {

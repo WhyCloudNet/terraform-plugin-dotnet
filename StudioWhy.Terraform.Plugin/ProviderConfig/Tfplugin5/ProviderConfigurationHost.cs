@@ -1,7 +1,7 @@
 ﻿using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.ProviderConfig;
+namespace StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
 
 class ProviderConfigurationHost<T>
 {

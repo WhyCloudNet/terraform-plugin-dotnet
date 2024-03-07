@@ -1,8 +1,9 @@
 ﻿using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
-using StudioWhy.Terraform.Plugin.Schemas;
+using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using Tfplugin5;
 
