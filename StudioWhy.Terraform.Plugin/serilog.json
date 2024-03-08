@@ -27,25 +27,25 @@
       {
         "Name": "ByExcluding",
         "Args": {
-          "expression": "RequestPath like '%tfplugin5.Provider/GetSchema'"
+          "expression": "RequestPath like '%tfplugin6.Provider/GetSchema'"
         }
       },
       {
         "Name": "ByExcluding",
         "Args": {
-          "expression": "RequestPath like '%tfplugin5.Provider/ValidateResourceTypeConfig'"
+          "expression": "RequestPath like '%tfplugin6.Provider/ValidateResourceTypeConfig'"
         }
       },
       {
         "Name": "ByExcluding",
         "Args": {
-          "expression": "RequestPath like '%tfplugin5.Provider/Configure'"
+          "expression": "RequestPath like '%tfplugin6.Provider/Configure'"
         }
       },
       {
         "Name": "ByExcluding",
         "Args": {
-          "expression": "RequestPath like '%tfplugin5.Provider/PrepareProviderConfig'"
+          "expression": "RequestPath like '%tfplugin6.Provider/PrepareProviderConfig'"
         }
       }
     ]

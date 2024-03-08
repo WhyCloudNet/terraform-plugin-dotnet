@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using StudioWhy.Terraform.Plugin.ProviderConfig;
-using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin6;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
-using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
-using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using StudioWhy.Terraform.Plugin.Serialization;
 

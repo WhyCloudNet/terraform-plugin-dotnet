@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using StudioWhy.Terraform.Plugin.Services.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Services.Tfplugin6;
 
 namespace StudioWhy.Terraform.Plugin;
 
