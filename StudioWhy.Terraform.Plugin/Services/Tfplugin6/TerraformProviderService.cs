@@ -4,16 +4,16 @@ using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin6;
 using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin6;
 using Tfplugin6;
 
-namespace StudioWhy.Terraform.Plugin.Services;
+namespace StudioWhy.Terraform.Plugin.Services.Tfplugin6;
 
-class Terraform6ProviderService : Provider.ProviderBase
+class TerraformProviderService : Provider.ProviderBase
 {
     private readonly IHostApplicationLifetime _lifetime;
     private readonly ResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
     private readonly ProviderConfigurationRegistry? _providerConfiguration;
 
-    public Terraform6ProviderService(
+    public TerraformProviderService(
         IHostApplicationLifetime lifetime,
         ResourceRegistry resourceRegistry,
         IServiceProvider serviceProvider,
@@ -23,6 +23,12 @@ class Terraform6ProviderService : Provider.ProviderBase
         _resourceRegistry = resourceRegistry;
         _serviceProvider = serviceProvider;
         _providerConfiguration = providerConfiguration;
+    }
+
+    public override Task<ValidateProviderConfig.Types.Response> ValidateProviderConfig(ValidateProviderConfig.Types.Request request, ServerCallContext context)
+    {
+        var res = new ValidateProviderConfig.Types.Response { };
+        return Task.FromResult(res);
     }
 
     public override async Task<ConfigureProvider.Types.Response> ConfigureProvider(ConfigureProvider.Types.Request request, ServerCallContext context)
@@ -37,6 +43,30 @@ class Terraform6ProviderService : Provider.ProviderBase
         await (Task)configurationHostType.GetMethod(nameof(ProviderConfigurationHost<object>.ConfigureAsync))!
             .Invoke(configurationHost, new[] { request })!;
         return new ConfigureProvider.Types.Response { };
+    }
+
+    public override Task<GetMetadata.Types.Response> GetMetadata(GetMetadata.Types.Request request, ServerCallContext context)
+    {
+        var res = new GetMetadata.Types.Response { };
+        return Task.FromResult(res);
+    }
+
+    public override Task<CallFunction.Types.Response> CallFunction(CallFunction.Types.Request request, ServerCallContext context)
+    {
+        var res = new CallFunction.Types.Response { };
+        return Task.FromResult(res);
+    }
+
+    public override Task<GetFunctions.Types.Response> GetFunctions(GetFunctions.Types.Request request, ServerCallContext context)
+    {
+        var res = new GetFunctions.Types.Response { };
+        return Task.FromResult(res);
+    }
+
+    public override Task<MoveResourceState.Types.Response> MoveResourceState(MoveResourceState.Types.Request request, ServerCallContext context)
+    {
+        var res = new MoveResourceState.Types.Response { };
+        return Task.FromResult(res);
     }
 
     public override Task<GetProviderSchema.Types.Response> GetProviderSchema(GetProviderSchema.Types.Request request, ServerCallContext context)

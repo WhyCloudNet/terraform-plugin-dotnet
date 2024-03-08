@@ -4,16 +4,16 @@ using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
 using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 using Tfplugin5;
 
-namespace StudioWhy.Terraform.Plugin.Services;
+namespace StudioWhy.Terraform.Plugin.Services.Tfplugin5;
 
-class Terraform5ProviderService : Provider.ProviderBase
+class TerraformProviderService : Provider.ProviderBase
 {
     private readonly IHostApplicationLifetime _lifetime;
     private readonly ResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
     private readonly ProviderConfigurationRegistry? _providerConfiguration;
 
-    public Terraform5ProviderService(
+    public TerraformProviderService(
         IHostApplicationLifetime lifetime,
         ResourceRegistry resourceRegistry,
         IServiceProvider serviceProvider,
