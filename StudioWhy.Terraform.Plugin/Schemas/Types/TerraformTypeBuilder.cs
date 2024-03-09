@@ -52,26 +52,26 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
             }
         }
 
-        var genericInterfaces = t.GetInterfaces()
+        Dictionary<Type, Type> genericInterfaces = t.GetInterfaces()
             .Where(x => x.IsGenericType)
             .GroupBy(x => x.GetGenericTypeDefinition())
             .ToDictionary(x => x.Key, x => x.First());
 
         if (genericInterfaces.TryGetValue(typeof(IDictionary<,>), out var dictType))
         {
-            var valueType = GetTerraformType(dictType.GenericTypeArguments[1]);
+            TerraformType valueType = GetTerraformType(dictType.GenericTypeArguments[1]);
             return new TerraformType.TfMap(valueType);
         }
 
         if (genericInterfaces.TryGetValue(typeof(ISet<>), out var setType))
         {
-            var elementType = GetTerraformType(setType.GenericTypeArguments.Single());
+            TerraformType elementType = GetTerraformType(setType.GenericTypeArguments.Single());
             return new TerraformType.TfSet(elementType);
         }
 
         if (genericInterfaces.TryGetValue(typeof(ICollection<>), out var collectionType))
         {
-            var elementType = GetTerraformType(collectionType.GenericTypeArguments.Single());
+            TerraformType elementType = GetTerraformType(collectionType.GenericTypeArguments.Single());
             return new TerraformType.TfList(elementType);
         }
 

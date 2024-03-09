@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
-using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Test.Schemas;
@@ -54,8 +54,8 @@ public class SchemaBuilderTest
 
         var requiredObjectAttr = attributes.Single(x => x.Name == "object_1");
         Assert.That(
-            requiredObjectAttr.Type.ToStringUtf8(),
-            Is.EqualTo("""["object",{"nested_int":"number","required_string":"string"},["nested_int"]]"""));
+            requiredObjectAttr.NestedType.ToString(),
+            Is.EqualTo("""{ "attributes": [ { "name": "required_string", "type": "InN0cmluZyI=", "required": true }, { "name": "nested_int", "type": "Im51bWJlciI=", "optional": true } ], "nesting": "SINGLE" }"""));
         Assert.That(requiredObjectAttr.Description, Is.EqualTo("An object."));
         Assert.That(requiredObjectAttr.Optional, Is.False);
         Assert.That(requiredObjectAttr.Required, Is.True);

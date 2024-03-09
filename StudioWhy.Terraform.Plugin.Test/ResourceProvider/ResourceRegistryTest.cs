@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
-using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
-using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
-using Tfplugin5;
+using Tfplugin6;
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 

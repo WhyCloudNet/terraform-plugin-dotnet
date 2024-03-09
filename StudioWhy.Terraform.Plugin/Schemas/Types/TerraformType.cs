@@ -29,19 +29,19 @@ public abstract record TerraformType
         public override string ToJson() => "\"bool\"";
     }
 
-    public sealed record TfMap(TerraformType ValueType) : TerraformType()
+    public sealed record TfMap(TerraformType ValueType) : TerraformType(), ITerraformObjectType
     {
         public override string ToJson() => $"""["map",{ValueType.ToJson()}]""";
     }
 
-    public sealed record TfList(TerraformType ElementType) : TerraformType()
+    public sealed record TfList(TerraformType ValueType) : TerraformType(), ITerraformObjectType
     {
-        public override string ToJson() => $"""["list",{ElementType.ToJson()}]""";
+        public override string ToJson() => $"""["list",{ValueType.ToJson()}]""";
     }
 
-    public sealed record TfSet(TerraformType ElementType) : TerraformType()
+    public sealed record TfSet(TerraformType ValueType) : TerraformType(), ITerraformObjectType
     {
-        public override string ToJson() => $"""["set",{ElementType.ToJson()}]""";
+        public override string ToJson() => $"""["set",{ValueType.ToJson()}]""";
     }
 
     public sealed record TfTuple : TerraformType
@@ -86,7 +86,7 @@ public abstract record TerraformType
         }
     }
 
-    public sealed record TfObject : TerraformType
+    public sealed record TfObject : TerraformType, ITerraformObjectType
     {
         public TfObject(
             ImmutableDictionary<string, TerraformType> attributes,
@@ -106,6 +106,8 @@ public abstract record TerraformType
         public ImmutableDictionary<string, TerraformType> Attributes { get; }
 
         public ImmutableHashSet<string> OptionalAttributes { get; }
+
+        TerraformType ITerraformObjectType.ValueType => this;
 
         public override string ToJson()
         {

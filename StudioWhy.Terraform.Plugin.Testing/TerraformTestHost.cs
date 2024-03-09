@@ -49,6 +49,8 @@ public class TerraformTestHost : IAsyncDisposable
             }))
             .Build()
             .RunAsync(_cancelHost.Token);
+
+        Console.WriteLine(_host.Exception?.ToString() ?? "Host started.");
     }
 
     public async Task<ITerraformTestInstance> CreateTerraformTestInstanceAsync(string providerName, bool configureProvider = true, bool configureTerraform = true)
