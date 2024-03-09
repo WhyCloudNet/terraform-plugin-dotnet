@@ -12,9 +12,8 @@ namespace StudioWhy.Terraform.Plugin.Test;
 public class TestResource
 {
     [Key("id")]
-    [Computed]
+    [Computed(typeof(ComputedStringValueFormatter))]
     [Description("Unique ID for this resource.")]
-    [MessagePackFormatter(typeof(ComputedStringValueFormatter))]
     public string Id { get; set; }
 
     [Key("required_string")]

@@ -10,9 +10,8 @@ namespace SampleProvider;
 public class SampleFileResource
 {
     [Key("id")]
-    [Computed]
+    [Computed(typeof(ComputedStringValueFormatter))]
     [Description("Unique ID for this resource.")]
-    [MessagePackFormatter(typeof(ComputedStringValueFormatter))]
     public string? Id { get; set; }
 
     [Key("path")]

@@ -13,9 +13,8 @@ namespace SchemaUpgrade;
 public class UpgradableResourceV2
 {
     [Key("id")]
-    [Computed]
+    [Computed(typeof(ComputedStringValueFormatter))]
     [Description("Unique ID for this resource.")]
-    [MessagePackFormatter(typeof(ComputedStringValueFormatter))]
     public string? Id { get; set; }
 
     // Renamed from `Value` in V1.
