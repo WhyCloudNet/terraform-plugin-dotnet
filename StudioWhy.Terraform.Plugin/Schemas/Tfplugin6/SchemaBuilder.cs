@@ -43,6 +43,10 @@ class SchemaBuilder : ISchemaBuilder
 
     private IEnumerable<Schema.Types.Attribute> GetAttributes(Type type)
     {
+        if (type.IsValueType && Nullable.GetUnderlyingType(type) is Type underlyingType)
+        {
+            type = underlyingType;
+        }
         PropertyInfo[] properties = type.GetProperties();
         return properties.Where(ShouldIncludeProperty).Select(GetAttributeFromProperty);
     }
