@@ -2,9 +2,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using MessagePack;
-using StudioWhy.Terraform.Plugin.Annotations.Attributes;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 
-namespace StudioWhy.Terraform.Plugin.Schemas.Types;
+namespace StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
 
 public class TerraformTypeBuilder : ITerraformTypeBuilder
 {
@@ -102,13 +102,7 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
         var attrTypes = properties.ToDictionary(
             prop => prop.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {prop.Name} in {t.Name}."),
             prop => GetTerraformType(prop.PropertyType));
-        var optionalAttrs = properties.Where(x => !IsRequiredAttribute(x)).Select(x => x.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {x.Name} in {t.Name}.")).ToList();
+        var optionalAttrs = properties.Where(x => !ITerraformTypeBuilder.IsRequiredAttribute(x)).Select(x => x.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {x.Name} in {t.Name}.")).ToList();
         return new TerraformType.TfObject(attrTypes.ToImmutableDictionary(), optionalAttrs.ToImmutableHashSet());
-    }
-
-    public static bool IsRequiredAttribute(PropertyInfo property)
-    {
-        return property.GetCustomAttribute<RequiredAttribute>() != null ||
-            (property.PropertyType.IsValueType && Nullable.GetUnderlyingType(property.PropertyType) == null);
     }
 }

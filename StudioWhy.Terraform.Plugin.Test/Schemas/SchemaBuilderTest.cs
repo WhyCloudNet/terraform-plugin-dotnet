@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
-using StudioWhy.Terraform.Plugin.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Schemas.Types.Tfplugin6;
 
 namespace StudioWhy.Terraform.Plugin.Test.Schemas;
 

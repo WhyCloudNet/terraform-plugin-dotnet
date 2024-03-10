@@ -6,6 +6,7 @@ using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Schemas.Types.Tfplugin6;
 using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace StudioWhy.Terraform.Plugin;
