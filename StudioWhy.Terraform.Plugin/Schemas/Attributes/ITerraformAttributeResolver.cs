@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Schemas.Attributes;
 
@@ -21,4 +22,6 @@ public interface ITerraformAttributeResolver
     bool IsSensitive(PropertyInfo property);
 
     bool IsDeprecated(PropertyInfo property);
+
+    Type? GetTerraformTypeOverride(PropertyInfo property);
 }

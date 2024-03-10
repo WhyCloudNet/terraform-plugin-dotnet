@@ -74,7 +74,7 @@ class SchemaBuilder : ISchemaBuilder
         bool optional = _attributeResolver.IsOptional(property) ?? !required;
         bool sensitive = _attributeResolver.IsSensitive(property);
         bool depricated = _attributeResolver.IsDeprecated(property);
-        TerraformType terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
+        TerraformType terraformType = _typeBuilder.GetTerraformType(_attributeResolver.GetTerraformTypeOverride(property) ?? property.PropertyType);
         bool isNestedObject = IsNestedObject(terraformType);
 
         return new()

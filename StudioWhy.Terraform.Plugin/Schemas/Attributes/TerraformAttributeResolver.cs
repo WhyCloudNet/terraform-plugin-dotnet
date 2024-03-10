@@ -36,7 +36,7 @@ public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
 
     public bool IsRequired(PropertyInfo property)
     {
-        return TerraformTypeBuilder.IsRequiredAttribute(property);
+        return ITerraformTypeBuilder.IsRequiredAttribute(property);
     }
 
     public bool ShouldIgnore(PropertyInfo property)
@@ -52,5 +52,10 @@ public sealed class TerraformAttributeResolver : ITerraformAttributeResolver
     public bool IsDeprecated(PropertyInfo property)
     {
         return property.GetCustomAttribute<ObsoleteAttribute>() is not null;
+    }
+
+    public Type? GetTerraformTypeOverride(PropertyInfo property)
+    {
+        return property.GetCustomAttribute<TerraformTypeOverrideAttribute>()?.TerraformType;
     }
 }
