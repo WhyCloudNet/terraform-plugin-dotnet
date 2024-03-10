@@ -7,9 +7,11 @@ namespace StudioWhy.Terraform.Plugin.Annotations.Attributes;
 /// <summary>
 /// Indicates that we should override the type of a property with another type.
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Class | AttributeTargets.Struct)]
+[AttributeUsage(ValidAttributeTargets)]
 public class TerraformTypeOverrideAttribute : MessagePackFormatterAttribute
 {
+    public const AttributeTargets ValidAttributeTargets = AttributeTargets.Property | AttributeTargets.Class | AttributeTargets.Struct | AttributeTargets.Enum;
+
     [SetsRequiredMembers]
     public TerraformTypeOverrideAttribute(Type terraformType, Type messagePackFormatterType)
         : base(messagePackFormatterType)
@@ -23,7 +25,7 @@ public class TerraformTypeOverrideAttribute : MessagePackFormatterAttribute
 /// <summary>
 /// <inheritdoc/>
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Class | AttributeTargets.Struct)]
+[AttributeUsage(ValidAttributeTargets)]
 public class TerraformTypeOverrideAttribute<TTerraformType> : TerraformTypeOverrideAttribute
 {
     [SetsRequiredMembers]
@@ -36,7 +38,7 @@ public class TerraformTypeOverrideAttribute<TTerraformType> : TerraformTypeOverr
 /// <summary>
 /// <inheritdoc/>
 /// </summary>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Class | AttributeTargets.Struct)]
+[AttributeUsage(ValidAttributeTargets)]
 public class TerraformTypeOverrideAttribute<TTerraformType, TFormatterType> : TerraformTypeOverrideAttribute
     where TFormatterType : IMessagePackFormatter
 {

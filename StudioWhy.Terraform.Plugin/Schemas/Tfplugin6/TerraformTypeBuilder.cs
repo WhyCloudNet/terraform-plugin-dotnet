@@ -107,7 +107,7 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
         var properties = t.GetProperties().Where(prop => prop.GetCustomAttribute<IgnoreMemberAttribute>() is null);
         var attrTypes = properties.ToDictionary(
             prop => prop.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {prop.Name} in {t.Name}."),
-            prop => GetTerraformType(prop.GetCustomAttribute<TerraformTypeOverrideAttribute>()?.TerraformType ?? prop.PropertyType));
+            prop => GetTerraformType(prop.PropertyType));
         var optionalAttrs = properties.Where(x => !ITerraformTypeBuilder.IsRequiredAttribute(x)).Select(x => x.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {x.Name} in {t.Name}.")).ToList();
         return new TerraformType.TfObject(attrTypes.ToImmutableDictionary(), optionalAttrs.ToImmutableHashSet());
     }
