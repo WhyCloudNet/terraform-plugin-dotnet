@@ -21,7 +21,7 @@ class DataSourceProviderHost<T>
         var current = DeserializeDynamicValue(request.Config);
 
         var read = await _dataSourceProvider.ReadAsync(current);
-        var readSerialized = SerializeDynamicValue(read);
+        var readSerialized = read is null ? null : SerializeDynamicValue(read);
 
         return new ReadDataSource.Types.Response
         {
