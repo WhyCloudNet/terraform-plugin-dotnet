@@ -12,12 +12,12 @@ public class SampleDataSourceProvider : IDataSourceProvider<SampleDataSource>
         _configurator = configurator;
     }
 
-    public Task<SampleDataSource> ReadAsync(SampleDataSource request)
+    public Task<SampleDataSource?> ReadAsync(SampleDataSource request)
     {
         return Task.FromResult(new SampleDataSource
         {
             Id = request.Id,
             Data = _configurator.Config?.Data ?? "No dummy data configured",
-        });
+        })!;
     }
 }
