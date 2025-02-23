@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using StudioWhy.Terraform.Plugin.Schemas.Types;
 
 namespace StudioWhy.Terraform.Plugin.Schemas.Attributes;
 

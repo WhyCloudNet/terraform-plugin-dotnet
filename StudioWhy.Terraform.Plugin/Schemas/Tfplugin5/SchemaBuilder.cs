@@ -26,7 +26,7 @@ class SchemaBuilder : ISchemaBuilder
         long? schemaVersion = _attributeResolver.GetSchemaVersion(type);
         if (schemaVersion is null)
         {
-            _logger.LogWarning($"Missing {nameof(SchemaVersionAttribute)} when generating schema for {type.FullName}.");
+            _logger.LogWarning("Missing {Attribute} when generating schema for {TypeName}.", nameof(SchemaVersionAttribute), type.FullName);
         }
 
         PropertyInfo[] properties = type.GetProperties();
