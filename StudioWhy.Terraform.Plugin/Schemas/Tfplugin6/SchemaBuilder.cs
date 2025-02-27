@@ -26,7 +26,7 @@ class SchemaBuilder : ISchemaBuilder
         long? schemaVersion = _attributeResolver.GetSchemaVersion(type);
         if (schemaVersion is null)
         {
-            _logger.LogWarning($"Missing {nameof(SchemaVersionAttribute)} when generating schema for {type.FullName}.");
+            _logger.LogWarning("Missing {Attribute} when generating schema for {TypeName}.", nameof(SchemaVersionAttribute), type.FullName);
         }
 
         Schema.Types.Block block = new()
@@ -91,7 +91,7 @@ class SchemaBuilder : ISchemaBuilder
         };
     }
 
-    private bool IsNestedObject(TerraformType tfType)
+    private static bool IsNestedObject(TerraformType tfType)
     {
         if (tfType is not ITerraformObjectType objectType)
         {
@@ -100,7 +100,7 @@ class SchemaBuilder : ISchemaBuilder
         return objectType.ValueType is TerraformType.TfObject;
     }
 
-    private Schema.Types.Object.Types.NestingMode GetNestingMode(TerraformType tfType)
+    private static Schema.Types.Object.Types.NestingMode GetNestingMode(TerraformType tfType)
     {
         return tfType switch
         {
