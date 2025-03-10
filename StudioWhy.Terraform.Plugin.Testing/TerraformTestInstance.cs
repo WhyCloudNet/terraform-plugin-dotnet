@@ -46,7 +46,7 @@ public sealed class TerraformTestInstance : ITerraformTestInstance
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
 
-        var timeoutCts = new CancellationTokenSource();
+        using CancellationTokenSource timeoutCts = new();
         timeoutCts.CancelAfter(timeout.Value);
 
         try

@@ -15,7 +15,7 @@ public static class TerraformPluginHost
 {
     public static async Task RunAsync(string[] args, string fullProviderName, Action<IServiceCollection, IResourceRegistryContext> configure, CancellationToken token = default)
     {
-        var serilogConfiguration = new ConfigurationBuilder()
+        IConfigurationRoot? serilogConfiguration = new ConfigurationBuilder()
             .AddJsonFile("serilog.json", optional: true)
             .Build();
 
@@ -34,7 +34,7 @@ public static class TerraformPluginHost
         finally
         {
             Log.Logger.Information("Application terminated.");
-            Log.CloseAndFlush();
+            await Log.CloseAndFlushAsync();
         }
     }
 

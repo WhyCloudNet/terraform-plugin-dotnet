@@ -23,73 +23,73 @@ public static class CertificateGenerator
 
     public static AsymmetricKeyParameter GeneratePrivateKey()
     {
-        var randomGenerator = new CryptoApiRandomGenerator();
-        var random = new SecureRandom(randomGenerator);
+        CryptoApiRandomGenerator randomGenerator = new();
+        SecureRandom random = new(randomGenerator);
 
         // Generate Key
-        var keyGenerationParameters = new KeyGenerationParameters(random, KeyStrength);
-        var keyPairGenerator = new RsaKeyPairGenerator();
+        KeyGenerationParameters keyGenerationParameters = new(random, KeyStrength);
+        RsaKeyPairGenerator keyPairGenerator = new();
         keyPairGenerator.Init(keyGenerationParameters);
         return keyPairGenerator.GenerateKeyPair().Private;
     }
 
     public static X509Certificate2 GenerateSelfSignedCertificate(string subjectName, string issuerName, AsymmetricKeyParameter issuerPrivKey)
     {
-        var randomGenerator = new CryptoApiRandomGenerator();
-        var random = new SecureRandom(randomGenerator);
-        var certificateGenerator = new X509V3CertificateGenerator();
+        CryptoApiRandomGenerator randomGenerator = new();
+        SecureRandom random = new(randomGenerator);
+        X509V3CertificateGenerator certificateGenerator = new();
 
         // Serial Number
-        var serialNumber = BigIntegers.CreateRandomInRange(BigInteger.One, BigInteger.ValueOf(long.MaxValue), random);
+        BigInteger serialNumber = BigIntegers.CreateRandomInRange(BigInteger.One, BigInteger.ValueOf(long.MaxValue), random);
         certificateGenerator.SetSerialNumber(serialNumber);
 
         // Issuer and SN
-        var subjectDN = new X509Name(subjectName);
-        var issuerDN = new X509Name(issuerName);
+        X509Name subjectDN = new(subjectName);
+        X509Name issuerDN = new(issuerName);
         certificateGenerator.SetIssuerDN(issuerDN);
         certificateGenerator.SetSubjectDN(subjectDN);
 
         // SAN
-        var subjectAltName = new GeneralNames(new GeneralName(GeneralName.DnsName, "localhost"));
+        GeneralNames subjectAltName = new(new GeneralName(GeneralName.DnsName, "localhost"));
         certificateGenerator.AddExtension(X509Extensions.SubjectAlternativeName, false, subjectAltName);
 
         // Validity
-        var notBefore = DateTime.UtcNow.Date;
-        var notAfter = notBefore.AddYears(2);
+        DateTime notBefore = DateTime.UtcNow.Date;
+        DateTime notAfter = notBefore.AddYears(2);
         certificateGenerator.SetNotBefore(notBefore);
         certificateGenerator.SetNotAfter(notAfter);
 
         // Public Key
-        var keyGenerationParameters = new KeyGenerationParameters(random, KeyStrength);
-        var keyPairGenerator = new RsaKeyPairGenerator();
+        KeyGenerationParameters keyGenerationParameters = new(random, KeyStrength);
+        RsaKeyPairGenerator keyPairGenerator = new();
         keyPairGenerator.Init(keyGenerationParameters);
-        var subjectKeyPair = keyPairGenerator.GenerateKeyPair();
+        AsymmetricCipherKeyPair subjectKeyPair = keyPairGenerator.GenerateKeyPair();
         certificateGenerator.SetPublicKey(subjectKeyPair.Public);
 
         // Sign certificate
-        var signatureFactory = new Asn1SignatureFactory("SHA256WithRSA", issuerPrivKey, random);
-        var certificate = certificateGenerator.Generate(signatureFactory);
-        var x509 = new X509Certificate2(certificate.GetEncoded(), (string?)null, X509KeyStorageFlags.Exportable);
+        Asn1SignatureFactory signatureFactory = new("SHA256WithRSA", issuerPrivKey, random);
+        Org.BouncyCastle.X509.X509Certificate certificate = certificateGenerator.Generate(signatureFactory);
+        X509Certificate2 x509 = X509CertificateLoader.LoadPkcs12(certificate.GetEncoded(), null, X509KeyStorageFlags.Exportable);
 
         // Private key
-        var privateKeyInfo = PrivateKeyInfoFactory.CreatePrivateKeyInfo(subjectKeyPair.Private);
+        PrivateKeyInfo privateKeyInfo = PrivateKeyInfoFactory.CreatePrivateKeyInfo(subjectKeyPair.Private);
 
-        var seq = (Asn1Sequence)Asn1Object.FromByteArray(privateKeyInfo.ParsePrivateKey().GetDerEncoded());
+        Asn1Sequence seq = (Asn1Sequence)Asn1Object.FromByteArray(privateKeyInfo.ParsePrivateKey().GetDerEncoded());
         if (seq.Count != 9)
         {
             throw new PemException("Invalid RSA private key");
         }
 
-        var rsa = RsaPrivateKeyStructure.GetInstance(seq);
-        var rsaparams = new RsaPrivateCrtKeyParameters(rsa.Modulus, rsa.PublicExponent, rsa.PrivateExponent, rsa.Prime1, rsa.Prime2, rsa.Exponent1, rsa.Exponent2, rsa.Coefficient);
+        RsaPrivateKeyStructure rsa = RsaPrivateKeyStructure.GetInstance(seq);
+        RsaPrivateCrtKeyParameters rsaparams = new(rsa.Modulus, rsa.PublicExponent, rsa.PrivateExponent, rsa.Prime1, rsa.Prime2, rsa.Exponent1, rsa.Exponent2, rsa.Coefficient);
 
-        var parms = DotNetUtilities.ToRSAParameters(rsaparams);
-        var rsa1 = RSA.Create();
+        RSAParameters parms = DotNetUtilities.ToRSAParameters(rsaparams);
+        RSA rsa1 = RSA.Create();
         rsa1.ImportParameters(parms);
 
         // https://github.com/dotnet/runtime/issues/23749
-        var cert = x509.CopyWithPrivateKey(rsa1);
+        X509Certificate2 cert = x509.CopyWithPrivateKey(rsa1);
 
-        return new X509Certificate2(cert.Export(X509ContentType.Pkcs12));
+        return X509CertificateLoader.LoadCertificate(cert.Export(X509ContentType.Pkcs12));
     }
 }

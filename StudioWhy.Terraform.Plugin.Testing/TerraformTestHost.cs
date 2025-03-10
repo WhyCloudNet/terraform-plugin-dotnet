@@ -100,7 +100,8 @@ terraform {{
             return;
         }
 
-        _cancelHost.Cancel();
+        await _cancelHost.CancelAsync();
+        _cancelHost.Dispose();
         await _host;
     }
 
