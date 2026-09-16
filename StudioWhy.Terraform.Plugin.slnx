@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Samples/">
+    <Project Path="Samples/DataSourceProvider/DataSourceProvider.Test/DataSourceProvider.Test.csproj" />
+    <Project Path="Samples/DataSourceProvider/DataSourceProvider/DataSourceProvider.csproj" />
+    <Project Path="Samples/SampleProvider/SampleProvider.Test/SampleProvider.Test.csproj" />
+    <Project Path="Samples/SampleProvider/SampleProvider/SampleProvider.csproj" />
+    <Project Path="Samples/SchemaUpgrade/SchemaUpgrade.Test/SchemaUpgrade.Test.csproj" />
+    <Project Path="Samples/SchemaUpgrade/SchemaUpgrade/SchemaUpgrade.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="StudioWhy.Terraform.Plugin.Annotations/StudioWhy.Terraform.Plugin.Annotations.csproj" />
+  <Project Path="StudioWhy.Terraform.Plugin.Test/StudioWhy.Terraform.Plugin.Test.csproj" />
+  <Project Path="StudioWhy.Terraform.Plugin.Testing/StudioWhy.Terraform.Plugin.Testing.csproj" />
+  <Project Path="StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj" />
+</Solution>
