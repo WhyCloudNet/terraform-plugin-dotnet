@@ -10,7 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace SampleProvider.Test;
 
-[TestFixture(Category = TerraformTestEnvironment.Category)]
+[TestFixture(Category = TestCategory.Terraform)]
 public class SampleProviderTest
 {
     private const string ProviderName = "sampleprovider";

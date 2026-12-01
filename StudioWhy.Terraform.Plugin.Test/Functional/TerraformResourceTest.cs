@@ -10,7 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
-[TestFixture(Category = TerraformTestEnvironment.Category)]
+[TestFixture(Category = TestCategory.Terraform)]
 public class TerraformResourceTest
 {
     private const string ProviderName = "test";

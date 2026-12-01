@@ -9,7 +9,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace DataSourceProvider.Test;
 
-[TestFixture(Category = TerraformTestEnvironment.Category)]
+[TestFixture(Category = TestCategory.Terraform)]
 public class SampleDataSourceProviderTest
 {
     private const string ProviderName = "datasourceprovider";

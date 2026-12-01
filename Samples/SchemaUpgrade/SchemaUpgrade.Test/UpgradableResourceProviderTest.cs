@@ -10,7 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace SchemaUpgrade.Test;
 
-[TestFixture(Category = TerraformTestEnvironment.Category)]
+[TestFixture(Category = TestCategory.Terraform)]
 public class UpgradableResourceProviderTest
 {
     private const string ProviderName = "schemaupgrade";
