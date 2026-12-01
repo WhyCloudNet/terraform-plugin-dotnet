@@ -48,7 +48,6 @@ public class TerraformResourceTest
     [Test]
     public async Task TestPlanCreateAllFields()
     {
-        Assert.Fail("temporary failure to prove the Terraform job goes red");
         using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
