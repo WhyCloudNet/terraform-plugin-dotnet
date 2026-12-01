@@ -17,10 +17,10 @@ public class ResourceRegistryTest
     {
         var registry = BuildRegistry();
 
-        Assert.That(registry.Schemas.Keys, Is.EquivalentTo(new[] { "test_resource" }));
+        Assert.That(registry.Schemas.Keys, Is.EquivalentTo(new[] { "temporarily_wrong" }));
         Assert.That(registry.Schemas["test_resource"], Is.InstanceOf<Schema>());
 
-        Assert.That(registry.Types.Keys, Is.EquivalentTo(new[] { "test_resource" }));
+        Assert.That(registry.Types.Keys, Is.EquivalentTo(new[] { "temporarily_wrong" }));
         Assert.That(registry.Types["test_resource"], Is.EqualTo(typeof(TestResource)));
     }
 
