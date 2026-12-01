@@ -21,6 +21,7 @@ jobs:
       DOTNET_gcServer: "0"
       MSBUILDDISABLENODEREUSE: "1"
       DOTNET_ROOT: ${{ gitea.workspace }}/.dotnet
+      VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
       UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional
     steps:
       - name: Check out
