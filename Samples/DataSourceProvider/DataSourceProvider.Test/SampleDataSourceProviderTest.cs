@@ -9,7 +9,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace DataSourceProvider.Test;
 
-[TestFixture(Category = "Functional", Explicit = true)]
+[TestFixture(Category = "Terraform")]
 public class SampleDataSourceProviderTest
 {
     private const string ProviderName = "datasourceprovider";
@@ -19,14 +19,23 @@ public class SampleDataSourceProviderTest
     [OneTimeSetUp]
     public void Setup()
     {
-        _host = new TerraformTestHost(Environment.GetEnvironmentVariable("TF_PLUGIN_DOTNET_TEST_TF_BIN"));
+        var terraformBin = Environment.GetEnvironmentVariable("TF_PLUGIN_DOTNET_TEST_TF_BIN");
+        if (string.IsNullOrEmpty(terraformBin))
+        {
+            Assert.Ignore("TF_PLUGIN_DOTNET_TEST_TF_BIN is not set, so the Terraform tests are skipped.");
+        }
+
+        _host = new TerraformTestHost(terraformBin);
         _host.Start($"example.com/example/{ProviderName}", Configure);
     }
 
     [OneTimeTearDown]
     public async Task TearDown()
     {
-        await _host.DisposeAsync();
+        if (_host != null)
+        {
+            await _host.DisposeAsync();
+        }
     }
 
     private void Configure(IServiceCollection services, IResourceRegistryContext registryContext)

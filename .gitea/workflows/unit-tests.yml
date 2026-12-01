@@ -1,5 +1,6 @@
-# Build the solution and run the Unit tests on every pull request and every push to the
-# default branch. No secrets. The repo is self-contained, so the job token is only used to check it out.
+# Build the solution and run the Unit tests, then the Terraform tests (they need only a pinned
+# terraform binary), on every pull request and every push to the default branch. No secrets.
+# The repo is self-contained, so the job token is only used to check it out.
 name: StudioWhy.Terraform.Plugin Tests
 
 on:
@@ -22,7 +23,7 @@ jobs:
       MSBUILDDISABLENODEREUSE: "1"
       DOTNET_ROOT: ${{ gitea.workspace }}/.dotnet
       VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
-      UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional
+      UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional&Category!=Terraform
     steps:
       - name: Check out
         uses: https://gitea.com/actions/checkout@v7.0.1
@@ -46,3 +47,46 @@ jobs:
       - name: Test (Unit)
         run: |
           "$DOTNET_ROOT/dotnet" test --no-build --filter "$UNIT_FILTER" --nologo
+
+  terraform-tests:
+    name: Terraform tests
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      DOTNET_gcServer: "0"
+      MSBUILDDISABLENODEREUSE: "1"
+      DOTNET_ROOT: ${{ gitea.workspace }}/.dotnet
+      VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
+      TERRAFORM_VERSION: 1.9.8
+      TERRAFORM_SHA256: 186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8
+    steps:
+      - name: Check out
+        uses: https://gitea.com/actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ gitea.token }}
+
+      - name: Set up .NET 9
+        run: |
+          curl -sSL --retry 3 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 9.0 --install-dir "$DOTNET_ROOT"
+
+      - name: Set up Terraform
+        run: |
+          zip="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -sSL --retry 3 "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/${zip}" -o "$RUNNER_TEMP/$zip"
+          echo "${TERRAFORM_SHA256}  $RUNNER_TEMP/$zip" | sha256sum -c -
+          unzip -o "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/terraform"
+          echo "TF_PLUGIN_DOTNET_TEST_TF_BIN=$RUNNER_TEMP/terraform/terraform" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          "$DOTNET_ROOT/dotnet" build StudioWhy.Terraform.Plugin.slnx --nologo -m:2 -p:UseSharedCompilation=false
+          "$DOTNET_ROOT/dotnet" build-server shutdown
+
+      - name: Test (Terraform)
+        run: |
+          "$DOTNET_ROOT/dotnet" test --no-build --filter "Category=Terraform" --nologo
