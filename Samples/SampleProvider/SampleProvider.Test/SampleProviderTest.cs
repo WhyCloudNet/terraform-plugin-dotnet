@@ -10,7 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace SampleProvider.Test;
 
-[TestFixture(Category = "Terraform")]
+[TestFixture(Category = TerraformTestEnvironment.Category)]
 public class SampleProviderTest
 {
     private const string ProviderName = "sampleprovider";
@@ -20,10 +20,10 @@ public class SampleProviderTest
     [OneTimeSetUp]
     public void Setup()
     {
-        var terraformBin = Environment.GetEnvironmentVariable("TF_PLUGIN_DOTNET_TEST_TF_BIN");
+        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
         if (string.IsNullOrEmpty(terraformBin))
         {
-            Assert.Ignore("TF_PLUGIN_DOTNET_TEST_TF_BIN is not set, so the Terraform tests are skipped.");
+            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
         }
 
         _host = new TerraformTestHost(terraformBin);

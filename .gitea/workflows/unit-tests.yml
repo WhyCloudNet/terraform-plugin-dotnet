@@ -74,6 +74,7 @@ jobs:
       MSBUILDDISABLENODEREUSE: "1"
       DOTNET_ROOT: ${{ gitea.workspace }}/.dotnet
       VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
+      TERRAFORM_FILTER: Category=Terraform
     steps:
       - name: Check out
         uses: https://gitea.com/actions/checkout@v7.0.1
@@ -102,4 +103,4 @@ jobs:
 
       - name: Test (${{ matrix.tool }})
         run: |
-          "$DOTNET_ROOT/dotnet" test --no-build --filter "Category=Terraform" --nologo
+          "$DOTNET_ROOT/dotnet" test --no-build --filter "$TERRAFORM_FILTER" --nologo

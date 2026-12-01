@@ -10,7 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace SchemaUpgrade.Test;
 
-[TestFixture(Category = "Terraform")]
+[TestFixture(Category = TerraformTestEnvironment.Category)]
 public class UpgradableResourceProviderTest
 {
     private const string ProviderName = "schemaupgrade";
@@ -20,10 +20,10 @@ public class UpgradableResourceProviderTest
     [OneTimeSetUp]
     public void Setup()
     {
-        var terraformBin = Environment.GetEnvironmentVariable("TF_PLUGIN_DOTNET_TEST_TF_BIN");
+        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
         if (string.IsNullOrEmpty(terraformBin))
         {
-            Assert.Ignore("TF_PLUGIN_DOTNET_TEST_TF_BIN is not set, so the Terraform tests are skipped.");
+            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
         }
 
         _host = new TerraformTestHost(terraformBin);
