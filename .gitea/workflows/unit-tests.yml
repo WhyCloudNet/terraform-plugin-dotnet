@@ -1,0 +1,48 @@
+# Build the solution and run the Unit tests on every pull request and every push to the
+# default branch. No secrets. The repo is self-contained, so the job token is only used to check it out.
+name: StudioWhy.Terraform.Plugin Tests
+
+on:
+  pull_request:
+  push:
+    branches: [feature/tfplugin6]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      DOTNET_gcServer: "0"
+      MSBUILDDISABLENODEREUSE: "1"
+      DOTNET_ROOT: ${{ gitea.workspace }}/.dotnet
+      VSTEST_ARTIFACTS_DIRECTORY: ${{ runner.temp }}/vstest-artifacts
+      UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional
+    steps:
+      - name: Check out
+        uses: https://gitea.com/actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ gitea.token }}
+
+      - name: Set up .NET 9
+        run: |
+          curl -sSL --retry 3 https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 9.0 --install-dir "$DOTNET_ROOT"
+          echo "CPUs: $(nproc)"
+          free -m
+          for f in pids.max pids.peak memory.max memory.peak; do echo "$f: $(cat /sys/fs/cgroup/$f 2>/dev/null)"; done
+
+      - name: Build
+        run: |
+          "$DOTNET_ROOT/dotnet" build StudioWhy.Terraform.Plugin.slnx --nologo -m:2 -p:UseSharedCompilation=false
+          "$DOTNET_ROOT/dotnet" build-server shutdown
+
+      - name: Test (Unit)
+        run: |
+          "$DOTNET_ROOT/dotnet" test --no-build --filter "$UNIT_FILTER" --nologo
