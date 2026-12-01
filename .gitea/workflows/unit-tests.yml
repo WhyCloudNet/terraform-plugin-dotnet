@@ -1,6 +1,6 @@
 # Build the solution and run the Unit tests on every pull request and every push to the
 # default branch. No secrets. The repo is self-contained, so the job token is only used to check it out.
-name: Unit tests
+name: StudioWhy.Terraform.Plugin Tests
 
 on:
   pull_request:
@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  unit:
+  build-and-test:
+    name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
