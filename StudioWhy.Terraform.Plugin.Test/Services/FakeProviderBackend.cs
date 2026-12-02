@@ -22,6 +22,11 @@ internal sealed class FakeProviderBackend :
     public Exception Failure { get; set; }
 
     /// <summary>
+    /// Gets or sets whether a failure is thrown by the call itself, as a provider that is not asynchronous does, instead of faulting the returned task.
+    /// </summary>
+    public bool FailureIsThrownByTheCall { get; set; }
+
+    /// <summary>
     /// Gets or sets whether <see cref="ReadAsync(ProtocolTestObject)"/> reports the resource as gone.
     /// </summary>
     public bool ResourceIsGone { get; set; }
@@ -85,15 +90,35 @@ internal sealed class FakeProviderBackend :
     }
 
     /// <summary>
-    /// Completes the way an asynchronous provider does: a failure is a faulted task, not an exception thrown by the call.
+    /// Completes the way an asynchronous provider does: a failure is a faulted task, unless <see cref="FailureIsThrownByTheCall"/> is set.
     /// </summary>
     private Task<T> Complete<T>(T result)
     {
-        return Failure is null ? Task.FromResult(result) : Task.FromException<T>(Failure);
+        if (Failure is null)
+        {
+            return Task.FromResult(result);
+        }
+
+        ThrowIfTheCallThrows();
+        return Task.FromException<T>(Failure);
     }
 
     private Task Complete()
     {
-        return Failure is null ? Task.CompletedTask : Task.FromException(Failure);
+        if (Failure is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        ThrowIfTheCallThrows();
+        return Task.FromException(Failure);
+    }
+
+    private void ThrowIfTheCallThrows()
+    {
+        if (FailureIsThrownByTheCall)
+        {
+            throw Failure;
+        }
     }
 }

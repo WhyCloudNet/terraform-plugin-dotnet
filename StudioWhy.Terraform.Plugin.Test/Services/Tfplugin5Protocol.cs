@@ -139,7 +139,7 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     public async Task<ProtocolResponse> StopProviderAsync()
     {
         Stop.Types.Response response = await _service.Stop(new Stop.Types.Request(), TestServerCallContext.Instance);
-        return new ProtocolResponse(response.Error.Length == 0 ? Array.Empty<string>() : new[] { response.Error }, Array.Empty<ProtocolTestObject>());
+        return new ProtocolResponse(response.Error.Length == 0 ? Array.Empty<string>() : new[] { response.Error }, Array.Empty<string>(), Array.Empty<ProtocolTestObject>());
     }
 
     private static DynamicValue ToDynamicValue(ProtocolTestObject value)
@@ -151,6 +151,7 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     {
         return new ProtocolResponse(
             diagnostics.Select(diagnostic => diagnostic.Detail).ToList(),
+            diagnostics.Where(diagnostic => diagnostic.Severity == Diagnostic.Types.Severity.Error).Select(diagnostic => diagnostic.Detail).ToList(),
             states
                 .Where(state => state is not null)
                 .Select(state => ProtocolWire.Decode(state.Msgpack))

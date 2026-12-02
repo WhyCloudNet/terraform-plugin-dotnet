@@ -24,5 +24,7 @@ internal static class ProtocolTestData
     /// </summary>
     public const string UnknownTypeDiagnostic = "Unknown type name.";
 
-    public const string ProviderFailureMessage = "The provider failed.";
+    public const string ProviderFailureMessage = "The test provider refused the request.";
+
+    public const string UnexpectedFailureMessage = "The test provider broke in an unexpected way.";
 }

@@ -117,13 +117,37 @@ internal class ProviderServiceTest
     }
 
     [Test]
-    public void ConfigureProvider_WhenTheConfiguratorThrows_ThrowsTheProviderException()
+    public async Task ConfigureProvider_WhenTheConfiguratorFails_ReturnsAnErrorWithTheProviderMessage()
     {
         _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
 
+        ProtocolResponse response = await _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.ErrorDiagnostics, Is.EqualTo(new[] { ProtocolTestData.ProviderFailureMessage }));
+    }
+
+    /// <summary>
+    /// The service calls the configurator by reflection, so a configurator that throws before its first await arrives as a TargetInvocationException.
+    /// </summary>
+    [Test]
+    public async Task ConfigureProvider_WhenTheConfiguratorThrowsBeforeItsFirstAwait_ReturnsAnErrorWithTheProviderMessage()
+    {
+        _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
+        _backend.FailureIsThrownByTheCall = true;
+
+        ProtocolResponse response = await _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.ErrorDiagnostics, Is.EqualTo(new[] { ProtocolTestData.ProviderFailureMessage }));
+    }
+
+    [Test]
+    public void ConfigureProvider_WhenTheConfiguratorThrowsAnotherException_ThrowsItUnchanged()
+    {
+        _backend.Failure = new InvalidOperationException(ProtocolTestData.UnexpectedFailureMessage);
+
         Assert.That(
             () => _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName }),
-            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ProtocolTestData.ProviderFailureMessage));
+            Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo(ProtocolTestData.UnexpectedFailureMessage));
     }
 
     [Test]
@@ -278,17 +302,40 @@ internal class ProviderServiceTest
         Assert.That(response.States, Is.Empty, rpc);
     }
 
-    /// <summary>
-    /// The services do not turn a provider exception into a diagnostic. The exception reaches the gRPC server unchanged.
-    /// </summary>
     [TestCaseSource(nameof(TypedRpcs))]
-    public void TypedRpc_WhenTheProviderThrows_ThrowsTheProviderException(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    public async Task TypedRpc_WhenTheProviderFails_ReturnsAnErrorWithTheProviderMessage(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
     {
         _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
 
+        ProtocolResponse response = await call(_protocol, typeName);
+
+        Assert.That(response.ErrorDiagnostics, Is.EqualTo(new[] { ProtocolTestData.ProviderFailureMessage }), rpc);
+        Assert.That(response.States, Is.Empty, rpc);
+    }
+
+    [TestCaseSource(nameof(TypedRpcs))]
+    public async Task TypedRpc_WhenTheProviderThrowsBeforeItsFirstAwait_ReturnsAnErrorWithTheProviderMessage(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
+        _backend.FailureIsThrownByTheCall = true;
+
+        ProtocolResponse response = await call(_protocol, typeName);
+
+        Assert.That(response.ErrorDiagnostics, Is.EqualTo(new[] { ProtocolTestData.ProviderFailureMessage }), rpc);
+        Assert.That(response.States, Is.Empty, rpc);
+    }
+
+    /// <summary>
+    /// Only <see cref="TerraformResourceProviderException"/> becomes a diagnostic. Any other exception reaches the gRPC server unchanged.
+    /// </summary>
+    [TestCaseSource(nameof(TypedRpcs))]
+    public void TypedRpc_WhenTheProviderThrowsAnotherException_ThrowsItUnchanged(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        _backend.Failure = new InvalidOperationException(ProtocolTestData.UnexpectedFailureMessage);
+
         Assert.That(
             () => call(_protocol, typeName),
-            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ProtocolTestData.ProviderFailureMessage),
+            Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo(ProtocolTestData.UnexpectedFailureMessage),
             rpc);
     }
 
