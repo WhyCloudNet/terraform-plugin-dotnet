@@ -35,9 +35,9 @@ internal interface IProviderProtocol
 }
 
 /// <summary>
-/// What the tests look at in a response: the diagnostic details and the states, decoded.
+/// What the tests look at in a response: the diagnostic details, the details of those that have error severity, and the states, decoded.
 /// </summary>
-internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IReadOnlyList<ProtocolTestObject> States);
+internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IReadOnlyList<string> ErrorDiagnostics, IReadOnlyList<ProtocolTestObject> States);
 
 /// <summary>
 /// What the tests look at in a provider schema: the names of the attributes and of each registered type.

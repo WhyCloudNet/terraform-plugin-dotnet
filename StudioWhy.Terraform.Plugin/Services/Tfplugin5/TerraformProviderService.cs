@@ -1,6 +1,8 @@
-﻿using Grpc.Core;
+﻿using System.Reflection;
+using Grpc.Core;
 using Microsoft.Extensions.Hosting;
 using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
 using Tfplugin5;
 
@@ -34,9 +36,14 @@ class TerraformProviderService : Provider.ProviderBase
 
         var configurationHostType = typeof(ProviderConfigurationHost<>).MakeGenericType(_providerConfiguration.ConfigurationType);
         var configurationHost = _serviceProvider.GetService(configurationHostType);
-        await (Task)configurationHostType.GetMethod(nameof(ProviderConfigurationHost<object>.ConfigureAsync))!
-            .Invoke(configurationHost, new[] { request })!;
-        return new Configure.Types.Response { };
+        return await RunProviderAsync(
+            async () =>
+            {
+                await (Task)configurationHostType.GetMethod(nameof(ProviderConfigurationHost<object>.ConfigureAsync))!
+                    .Invoke(configurationHost, new[] { request })!;
+                return new Configure.Types.Response { };
+            },
+            diagnostic => new Configure.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<GetProviderSchema.Types.Response> GetSchema(GetProviderSchema.Types.Request request, ServerCallContext context)
@@ -74,8 +81,10 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(ResourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<PlanResourceChange.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.PlanResourceChange))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<PlanResourceChange.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.PlanResourceChange))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new PlanResourceChange.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<ApplyResourceChange.Types.Response> ApplyResourceChange(ApplyResourceChange.Types.Request request, ServerCallContext context)
@@ -93,8 +102,10 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(ResourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<ApplyResourceChange.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ApplyResourceChange))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<ApplyResourceChange.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ApplyResourceChange))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new ApplyResourceChange.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request, ServerCallContext context)
@@ -112,8 +123,10 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(ResourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<UpgradeResourceState.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.UpgradeResourceState))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<UpgradeResourceState.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.UpgradeResourceState))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new UpgradeResourceState.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<ReadResource.Types.Response> ReadResource(ReadResource.Types.Request request, ServerCallContext context)
@@ -131,8 +144,10 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(ResourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<ReadResource.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ReadResource))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<ReadResource.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ReadResource))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new ReadResource.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<ImportResourceState.Types.Response> ImportResourceState(ImportResourceState.Types.Request request, ServerCallContext context)
@@ -150,8 +165,10 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(ResourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<ImportResourceState.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ImportResourceState))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<ImportResourceState.Types.Response>)providerHostType.GetMethod(nameof(ResourceProviderHost<object>.ImportResourceState))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new ImportResourceState.Types.Response { Diagnostics = { diagnostic } });
     }
 
     public override Task<PrepareProviderConfig.Types.Response> PrepareProviderConfig(PrepareProviderConfig.Types.Request request, ServerCallContext context)
@@ -191,7 +208,36 @@ class TerraformProviderService : Provider.ProviderBase
 
         var providerHostType = typeof(DataSourceProviderHost<>).MakeGenericType(resourceType);
         var provider = _serviceProvider.GetService(providerHostType);
-        return (Task<ReadDataSource.Types.Response>)providerHostType.GetMethod(nameof(DataSourceProviderHost<object>.ReadDataSource))!
-            .Invoke(provider, new[] { request })!;
+        return RunProviderAsync(
+            () => (Task<ReadDataSource.Types.Response>)providerHostType.GetMethod(nameof(DataSourceProviderHost<object>.ReadDataSource))!
+                .Invoke(provider, new[] { request })!,
+            diagnostic => new ReadDataSource.Types.Response { Diagnostics = { diagnostic } });
+    }
+
+    private static async Task<TResponse> RunProviderAsync<TResponse>(Func<Task<TResponse>> call, Func<Diagnostic, TResponse> createFailedResponse)
+    {
+        try
+        {
+            return await call();
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is TerraformResourceProviderException providerException)
+        {
+            // The host is invoked by reflection, so a provider that throws before its first await arrives wrapped.
+            return createFailedResponse(ToDiagnostic(providerException));
+        }
+        catch (TerraformResourceProviderException providerException)
+        {
+            return createFailedResponse(ToDiagnostic(providerException));
+        }
+    }
+
+    private static Diagnostic ToDiagnostic(TerraformResourceProviderException exception)
+    {
+        return new Diagnostic
+        {
+            Severity = Diagnostic.Types.Severity.Error,
+            Summary = ProviderServiceMessages.ProviderFailureSummary,
+            Detail = exception.Message,
+        };
     }
 }
