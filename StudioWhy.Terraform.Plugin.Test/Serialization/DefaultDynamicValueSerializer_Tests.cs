@@ -155,7 +155,14 @@ internal class DefaultDynamicValueSerializer_Tests
     [Test]
     public void DeserializeJson_ForExplicitNullsAndEmptyCollections_KeepsThemApart()
     {
-        byte[] json = Encoding.UTF8.GetBytes("""{ "name": null, "optionalCount": null, "items": [], "counts": {} }""");
+        byte[] json = Encoding.UTF8.GetBytes("""
+            {
+              "name": null,
+              "optionalCount": null,
+              "items": [],
+              "counts": {}
+            }
+            """);
 
         SerializationExample result = _serializer.DeserializeJson<SerializationExample>(json);
 
