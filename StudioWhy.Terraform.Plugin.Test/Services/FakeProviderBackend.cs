@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Threading.Tasks;
+using StudioWhy.Terraform.Plugin.ProviderConfig;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+
+namespace StudioWhy.Terraform.Plugin.Test.Services;
+
+/// <summary>
+/// Stands in for the resource provider, data source provider, upgrader and configurator a provider author writes.
+/// </summary>
+internal sealed class FakeProviderBackend :
+    IResourceProvider<ProtocolTestObject>,
+    IDataSourceProvider<ProtocolTestObject>,
+    IResourceUpgrader<ProtocolTestObject>,
+    IProviderConfigurator<ProtocolTestObject>
+{
+    /// <summary>
+    /// Gets or sets the exception every call throws. Null means the calls succeed.
+    /// </summary>
+    public Exception Failure { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether <see cref="ReadAsync(ProtocolTestObject)"/> reports the resource as gone.
+    /// </summary>
+    public bool ResourceIsGone { get; set; }
+
+    public List<ProtocolTestObject> Deleted { get; } = new List<ProtocolTestObject>();
+
+    public ProtocolTestObject Configured { get; private set; }
+
+    public long UpgradedFromVersion { get; private set; }
+
+    public string UpgradedFromJson { get; private set; }
+
+    public Task<ProtocolTestObject> PlanAsync(ProtocolTestObject prior, ProtocolTestObject proposed)
+    {
+        return Complete(new ProtocolTestObject { Name = ProtocolTestData.PlannedName });
+    }
+
+    public Task<ProtocolTestObject> CreateAsync(ProtocolTestObject planned)
+    {
+        return Complete(new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = planned.Name });
+    }
+
+    public Task<ProtocolTestObject> ReadAsync(ProtocolTestObject resource)
+    {
+        return Complete(ResourceIsGone ? null : resource);
+    }
+
+    public Task<ProtocolTestObject> UpdateAsync(ProtocolTestObject prior, ProtocolTestObject planned)
+    {
+        return Complete(new ProtocolTestObject { Id = prior.Id, Name = planned.Name });
+    }
+
+    public Task DeleteAsync(ProtocolTestObject resource)
+    {
+        Deleted.Add(resource);
+        return Complete();
+    }
+
+    public Task<IList<ProtocolTestObject>> ImportAsync(string id)
+    {
+        IList<ProtocolTestObject> imported = new List<ProtocolTestObject> { new ProtocolTestObject { Id = id } };
+        return Complete(imported);
+    }
+
+    Task<ProtocolTestObject> IDataSourceProvider<ProtocolTestObject>.ReadAsync(ProtocolTestObject request)
+    {
+        return Complete(new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = request.Name });
+    }
+
+    public Task<ProtocolTestObject> UpgradeResourceStateAsync(long schemaVersion, ReadOnlyMemory<byte> json)
+    {
+        UpgradedFromVersion = schemaVersion;
+        UpgradedFromJson = Encoding.UTF8.GetString(json.Span);
+        return Complete(new ProtocolTestObject { Name = ProtocolTestData.UpgradedName });
+    }
+
+    public Task ConfigureAsync(ProtocolTestObject config)
+    {
+        Configured = config;
+        return Complete();
+    }
+
+    /// <summary>
+    /// Completes the way an asynchronous provider does: a failure is a faulted task, not an exception thrown by the call.
+    /// </summary>
+    private Task<T> Complete<T>(T result)
+    {
+        return Failure is null ? Task.FromResult(result) : Task.FromException<T>(Failure);
+    }
+
+    private Task Complete()
+    {
+        return Failure is null ? Task.CompletedTask : Task.FromException(Failure);
+    }
+}

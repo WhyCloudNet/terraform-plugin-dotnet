@@ -1,0 +1,315 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Testing;
+
+namespace StudioWhy.Terraform.Plugin.Test.Services;
+
+/// <summary>
+/// Calls the tfplugin5 and tfplugin6 provider services directly, with no Terraform binary.
+/// Every test runs once per protocol version.
+/// </summary>
+[TestFixture(ProtocolVersion.Tfplugin5)]
+[TestFixture(ProtocolVersion.Tfplugin6)]
+[Category(TestCategory.Unit)]
+internal class ProviderServiceTest
+{
+    private readonly ProtocolVersion _version;
+    private FakeProviderBackend _backend;
+    private FakeHostApplicationLifetime _lifetime;
+    private IProviderProtocol _protocol;
+
+    public ProviderServiceTest(ProtocolVersion version)
+    {
+        _version = version;
+    }
+
+    /// <summary>
+    /// Each RPC that takes a type name, with a type name that is registered for it.
+    /// </summary>
+    public static IEnumerable<TestCaseData> TypedRpcs()
+    {
+        yield return Rpc(
+            "PlanResourceChange",
+            ProtocolTestData.ResourceTypeName,
+            (protocol, typeName) => protocol.PlanResourceChangeAsync(typeName, null, new ProtocolTestObject { Name = ProtocolTestData.PriorName }));
+        yield return Rpc(
+            "ApplyResourceChange",
+            ProtocolTestData.ResourceTypeName,
+            (protocol, typeName) => protocol.ApplyResourceChangeAsync(typeName, null, new ProtocolTestObject { Name = ProtocolTestData.PlannedName }));
+        yield return Rpc(
+            "ReadResource",
+            ProtocolTestData.ResourceTypeName,
+            (protocol, typeName) => protocol.ReadResourceAsync(typeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName }));
+        yield return Rpc(
+            "ImportResourceState",
+            ProtocolTestData.ResourceTypeName,
+            (protocol, typeName) => protocol.ImportResourceStateAsync(typeName, ProtocolTestData.ImportedId));
+        yield return Rpc(
+            "UpgradeResourceState",
+            ProtocolTestData.ResourceTypeName,
+            (protocol, typeName) => protocol.UpgradeResourceStateAsync(typeName, ProtocolTestData.OldSchemaVersion, ProtocolTestData.OldStateJson));
+        yield return Rpc(
+            "ReadDataSource",
+            ProtocolTestData.DataSourceTypeName,
+            (protocol, typeName) => protocol.ReadDataSourceAsync(typeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName }));
+    }
+
+    [SetUp]
+    public void SetUp()
+    {
+        _backend = new FakeProviderBackend();
+        _lifetime = new FakeHostApplicationLifetime();
+        _protocol = CreateProtocol(hasConfigurator: true);
+    }
+
+    [Test]
+    public async Task GetProviderSchema_ListsTheRegisteredResourcesAndDataSources()
+    {
+        ProtocolSchema schema = await _protocol.GetProviderSchemaAsync();
+
+        Assert.That(schema.ResourceTypes, Is.EqualTo(new[] { ProtocolTestData.ResourceTypeName }));
+        Assert.That(schema.DataSourceTypes, Is.EqualTo(new[] { ProtocolTestData.DataSourceTypeName }));
+    }
+
+    [Test]
+    public async Task GetProviderSchema_WithAConfigurator_DescribesTheProviderConfiguration()
+    {
+        ProtocolSchema schema = await _protocol.GetProviderSchemaAsync();
+
+        Assert.That(schema.ProviderAttributes, Is.EquivalentTo(new[] { ProtocolTestData.IdAttribute, ProtocolTestData.NameAttribute }));
+    }
+
+    [Test]
+    public async Task GetProviderSchema_WithoutAConfigurator_HasNoProviderAttributes()
+    {
+        ProtocolSchema schema = await CreateProtocol(hasConfigurator: false).GetProviderSchemaAsync();
+
+        Assert.That(schema.ProviderAttributes, Is.Empty);
+    }
+
+    [Test]
+    public async Task ValidateProviderConfig_ReturnsNoDiagnostics()
+    {
+        ProtocolResponse response = await _protocol.ValidateProviderConfigAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ConfigureProvider_PassesTheConfigurationToTheConfigurator()
+    {
+        ProtocolResponse response = await _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(_backend.Configured.Name, Is.EqualTo(ProtocolTestData.PriorName));
+    }
+
+    [Test]
+    public async Task ConfigureProvider_WithoutAConfigurator_ReturnsNoDiagnostics()
+    {
+        ProtocolResponse response = await CreateProtocol(hasConfigurator: false).ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(_backend.Configured, Is.Null);
+    }
+
+    [Test]
+    public void ConfigureProvider_WhenTheConfiguratorThrows_ThrowsTheProviderException()
+    {
+        _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
+
+        Assert.That(
+            () => _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName }),
+            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ProtocolTestData.ProviderFailureMessage));
+    }
+
+    [Test]
+    public async Task ValidateResourceConfig_ReturnsNoDiagnostics()
+    {
+        ProtocolResponse response = await _protocol.ValidateResourceConfigAsync(ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ValidateDataResourceConfig_ReturnsNoDiagnostics()
+    {
+        ProtocolResponse response = await _protocol.ValidateDataResourceConfigAsync(ProtocolTestData.DataSourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task PlanResourceChange_ReturnsTheStateTheProviderPlanned()
+    {
+        ProtocolResponse response = await _protocol.PlanResourceChangeAsync(
+            ProtocolTestData.ResourceTypeName, null, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Name, Is.EqualTo(ProtocolTestData.PlannedName));
+    }
+
+    [Test]
+    public async Task ApplyResourceChange_WithoutAPriorState_CreatesTheResource()
+    {
+        ProtocolResponse response = await _protocol.ApplyResourceChangeAsync(
+            ProtocolTestData.ResourceTypeName, null, new ProtocolTestObject { Name = ProtocolTestData.PlannedName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Id, Is.EqualTo(ProtocolTestData.GeneratedId));
+        Assert.That(response.States[0].Name, Is.EqualTo(ProtocolTestData.PlannedName));
+    }
+
+    [Test]
+    public async Task ApplyResourceChange_WithAPriorAndAPlannedState_UpdatesTheResource()
+    {
+        ProtocolResponse response = await _protocol.ApplyResourceChangeAsync(
+            ProtocolTestData.ResourceTypeName,
+            new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = ProtocolTestData.PriorName },
+            new ProtocolTestObject { Name = ProtocolTestData.PlannedName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Id, Is.EqualTo(ProtocolTestData.GeneratedId));
+        Assert.That(response.States[0].Name, Is.EqualTo(ProtocolTestData.PlannedName));
+    }
+
+    [Test]
+    public async Task ApplyResourceChange_WithoutAPlannedState_DeletesTheResource()
+    {
+        ProtocolResponse response = await _protocol.ApplyResourceChangeAsync(
+            ProtocolTestData.ResourceTypeName,
+            new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = ProtocolTestData.PriorName },
+            null);
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Is.Empty);
+        Assert.That(_backend.Deleted, Has.Count.EqualTo(1));
+        Assert.That(_backend.Deleted[0].Id, Is.EqualTo(ProtocolTestData.GeneratedId));
+    }
+
+    [Test]
+    public async Task ReadResource_ReturnsTheStateTheProviderRead()
+    {
+        ProtocolResponse response = await _protocol.ReadResourceAsync(
+            ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Id, Is.EqualTo(ProtocolTestData.GeneratedId));
+    }
+
+    [Test]
+    public async Task ReadResource_WhenTheProviderFindsNothing_ReturnsNoState()
+    {
+        _backend.ResourceIsGone = true;
+
+        ProtocolResponse response = await _protocol.ReadResourceAsync(
+            ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Is.Empty);
+    }
+
+    [Test]
+    public async Task ImportResourceState_ReturnsTheImportedResources()
+    {
+        ProtocolResponse response = await _protocol.ImportResourceStateAsync(ProtocolTestData.ResourceTypeName, ProtocolTestData.ImportedId);
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Id, Is.EqualTo(ProtocolTestData.ImportedId));
+    }
+
+    [Test]
+    public async Task UpgradeResourceState_PassesTheOldVersionAndStateToTheUpgrader()
+    {
+        ProtocolResponse response = await _protocol.UpgradeResourceStateAsync(
+            ProtocolTestData.ResourceTypeName, ProtocolTestData.OldSchemaVersion, ProtocolTestData.OldStateJson);
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Name, Is.EqualTo(ProtocolTestData.UpgradedName));
+        Assert.That(_backend.UpgradedFromVersion, Is.EqualTo(ProtocolTestData.OldSchemaVersion));
+        Assert.That(_backend.UpgradedFromJson, Is.EqualTo(ProtocolTestData.OldStateJson));
+    }
+
+    [Test]
+    public async Task ReadDataSource_ReturnsTheStateTheProviderRead()
+    {
+        ProtocolResponse response = await _protocol.ReadDataSourceAsync(
+            ProtocolTestData.DataSourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States, Has.Count.EqualTo(1));
+        Assert.That(response.States[0].Id, Is.EqualTo(ProtocolTestData.GeneratedId));
+        Assert.That(response.States[0].Name, Is.EqualTo(ProtocolTestData.PriorName));
+    }
+
+    [Test]
+    public async Task ReadDataSource_WithAResourceTypeName_ReturnsAnUnknownTypeDiagnostic()
+    {
+        ProtocolResponse response = await _protocol.ReadDataSourceAsync(
+            ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.EqualTo(new[] { ProtocolTestData.UnknownTypeDiagnostic }));
+    }
+
+    [Test]
+    public async Task StopProvider_StopsTheApplication()
+    {
+        ProtocolResponse response = await _protocol.StopProviderAsync();
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(_lifetime.StopRequests, Is.EqualTo(1));
+    }
+
+    [TestCaseSource(nameof(TypedRpcs))]
+    public async Task TypedRpc_WithAnUnknownTypeName_ReturnsAnUnknownTypeDiagnostic(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        ProtocolResponse response = await call(_protocol, ProtocolTestData.UnknownTypeName);
+
+        Assert.That(response.Diagnostics, Is.EqualTo(new[] { ProtocolTestData.UnknownTypeDiagnostic }), rpc);
+        Assert.That(response.States, Is.Empty, rpc);
+    }
+
+    /// <summary>
+    /// The services do not turn a provider exception into a diagnostic. The exception reaches the gRPC server unchanged.
+    /// </summary>
+    [TestCaseSource(nameof(TypedRpcs))]
+    public void TypedRpc_WhenTheProviderThrows_ThrowsTheProviderException(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
+
+        Assert.That(
+            () => call(_protocol, typeName),
+            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ProtocolTestData.ProviderFailureMessage),
+            rpc);
+    }
+
+    private static TestCaseData Rpc(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        return new TestCaseData(rpc, typeName, call).SetArgDisplayNames(rpc);
+    }
+
+    private IProviderProtocol CreateProtocol(bool hasConfigurator)
+    {
+        return _version switch
+        {
+            ProtocolVersion.Tfplugin5 => new Tfplugin5Protocol(_backend, _lifetime, hasConfigurator),
+            ProtocolVersion.Tfplugin6 => new Tfplugin6Protocol(_backend, _lifetime, hasConfigurator),
+            _ => throw new ArgumentOutOfRangeException(nameof(_version), _version, null),
+        };
+    }
+}
+
+internal enum ProtocolVersion
+{
+    Tfplugin5,
+    Tfplugin6,
+}

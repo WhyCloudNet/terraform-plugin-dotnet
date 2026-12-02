@@ -1,0 +1,48 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace StudioWhy.Terraform.Plugin.Test.Services;
+
+/// <summary>
+/// The provider RPCs both protocol versions share, with the version's own request and response messages hidden.
+/// The tfplugin5 and tfplugin6 services run the same test cases through this interface.
+/// </summary>
+internal interface IProviderProtocol
+{
+    Task<ProtocolSchema> GetProviderSchemaAsync();
+
+    Task<ProtocolResponse> ValidateProviderConfigAsync(ProtocolTestObject config);
+
+    Task<ProtocolResponse> ConfigureProviderAsync(ProtocolTestObject config);
+
+    Task<ProtocolResponse> ValidateResourceConfigAsync(string typeName, ProtocolTestObject config);
+
+    Task<ProtocolResponse> ValidateDataResourceConfigAsync(string typeName, ProtocolTestObject config);
+
+    Task<ProtocolResponse> PlanResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject proposed);
+
+    Task<ProtocolResponse> ApplyResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject planned);
+
+    Task<ProtocolResponse> ReadResourceAsync(string typeName, ProtocolTestObject current);
+
+    Task<ProtocolResponse> ImportResourceStateAsync(string typeName, string id);
+
+    Task<ProtocolResponse> UpgradeResourceStateAsync(string typeName, long version, string rawStateJson);
+
+    Task<ProtocolResponse> ReadDataSourceAsync(string typeName, ProtocolTestObject config);
+
+    Task<ProtocolResponse> StopProviderAsync();
+}
+
+/// <summary>
+/// What the tests look at in a response: the diagnostic details and the states, decoded.
+/// </summary>
+internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IReadOnlyList<ProtocolTestObject> States);
+
+/// <summary>
+/// What the tests look at in a provider schema: the names of the attributes and of each registered type.
+/// </summary>
+internal sealed record ProtocolSchema(
+    IReadOnlyList<string> ProviderAttributes,
+    IReadOnlyList<string> ResourceTypes,
+    IReadOnlyList<string> DataSourceTypes);

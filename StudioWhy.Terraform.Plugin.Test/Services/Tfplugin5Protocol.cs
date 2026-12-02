@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Google.Protobuf;
+using Google.Protobuf.Collections;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using StudioWhy.Terraform.Plugin.ProviderConfig;
+using StudioWhy.Terraform.Plugin.ProviderConfig.Tfplugin5;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Schemas.Tfplugin5;
+using StudioWhy.Terraform.Plugin.Serialization;
+using StudioWhy.Terraform.Plugin.Services.Tfplugin5;
+using Tfplugin5;
+
+namespace StudioWhy.Terraform.Plugin.Test.Services;
+
+internal sealed class Tfplugin5Protocol : IProviderProtocol
+{
+    private readonly TerraformProviderService _service;
+
+    public Tfplugin5Protocol(FakeProviderBackend backend, FakeHostApplicationLifetime lifetime, bool hasConfigurator)
+    {
+        ISchemaBuilder schemaBuilder = new SchemaBuilder(NullLogger<SchemaBuilder>.Instance, new TerraformTypeBuilder(), new TerraformAttributeResolver());
+        ResourceRegistry registry = new ResourceRegistry(
+            schemaBuilder,
+            new[] { new ResourceRegistryRegistration(ProtocolTestData.ResourceTypeName, typeof(ProtocolTestObject)) },
+            new[] { new DataSourceRegistryRegistration(ProtocolTestData.DataSourceTypeName, typeof(ProtocolTestObject)) });
+        ProviderConfigurationRegistry configuration = hasConfigurator
+            ? new ProviderConfigurationRegistry(schemaBuilder.BuildSchema(typeof(ProtocolTestObject)), typeof(ProtocolTestObject))
+            : null;
+
+        ServiceProvider services = new ServiceCollection()
+            .AddSingleton<IResourceProvider<ProtocolTestObject>>(backend)
+            .AddSingleton<IDataSourceProvider<ProtocolTestObject>>(backend)
+            .AddSingleton<IResourceUpgrader<ProtocolTestObject>>(backend)
+            .AddSingleton<IProviderConfigurator<ProtocolTestObject>>(backend)
+            .AddSingleton<IDynamicValueSerializer, DefaultDynamicValueSerializer>()
+            .AddTransient(typeof(ProviderConfigurationHost<>))
+            .AddTransient(typeof(ResourceProviderHost<>))
+            .AddTransient(typeof(DataSourceProviderHost<>))
+            .BuildServiceProvider();
+
+        _service = new TerraformProviderService(lifetime, registry, services, configuration);
+    }
+
+    public TerraformProviderService Service => _service;
+
+    public async Task<ProtocolSchema> GetProviderSchemaAsync()
+    {
+        GetProviderSchema.Types.Response response = await _service.GetSchema(new GetProviderSchema.Types.Request(), TestServerCallContext.Instance);
+        return new ProtocolSchema(
+            response.Provider.Block.Attributes.Select(attribute => attribute.Name).ToList(),
+            response.ResourceSchemas.Keys.ToList(),
+            response.DataSourceSchemas.Keys.ToList());
+    }
+
+    public async Task<ProtocolResponse> ValidateProviderConfigAsync(ProtocolTestObject config)
+    {
+        PrepareProviderConfig.Types.Response response = await _service.PrepareProviderConfig(
+            new PrepareProviderConfig.Types.Request { Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics);
+    }
+
+    public async Task<ProtocolResponse> ConfigureProviderAsync(ProtocolTestObject config)
+    {
+        Configure.Types.Response response = await _service.Configure(
+            new Configure.Types.Request { TerraformVersion = ProtocolTestData.TerraformVersion, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics);
+    }
+
+    public async Task<ProtocolResponse> ValidateResourceConfigAsync(string typeName, ProtocolTestObject config)
+    {
+        ValidateResourceTypeConfig.Types.Response response = await _service.ValidateResourceTypeConfig(
+            new ValidateResourceTypeConfig.Types.Request { TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics);
+    }
+
+    public async Task<ProtocolResponse> ValidateDataResourceConfigAsync(string typeName, ProtocolTestObject config)
+    {
+        ValidateDataSourceConfig.Types.Response response = await _service.ValidateDataSourceConfig(
+            new ValidateDataSourceConfig.Types.Request { TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics);
+    }
+
+    public async Task<ProtocolResponse> PlanResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject proposed)
+    {
+        PlanResourceChange.Types.Response response = await _service.PlanResourceChange(
+            new PlanResourceChange.Types.Request { TypeName = typeName, PriorState = ToDynamicValue(prior), ProposedNewState = ToDynamicValue(proposed) },
+            TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.PlannedState);
+    }
+
+    public async Task<ProtocolResponse> ApplyResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject planned)
+    {
+        ApplyResourceChange.Types.Response response = await _service.ApplyResourceChange(
+            new ApplyResourceChange.Types.Request { TypeName = typeName, PriorState = ToDynamicValue(prior), PlannedState = ToDynamicValue(planned) },
+            TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.NewState);
+    }
+
+    public async Task<ProtocolResponse> ReadResourceAsync(string typeName, ProtocolTestObject current)
+    {
+        ReadResource.Types.Response response = await _service.ReadResource(
+            new ReadResource.Types.Request { TypeName = typeName, CurrentState = ToDynamicValue(current) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.NewState);
+    }
+
+    public async Task<ProtocolResponse> ImportResourceStateAsync(string typeName, string id)
+    {
+        ImportResourceState.Types.Response response = await _service.ImportResourceState(
+            new ImportResourceState.Types.Request { TypeName = typeName, Id = id }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.ImportedResources.Select(imported => imported.State).ToArray());
+    }
+
+    public async Task<ProtocolResponse> UpgradeResourceStateAsync(string typeName, long version, string rawStateJson)
+    {
+        UpgradeResourceState.Types.Response response = await _service.UpgradeResourceState(
+            new UpgradeResourceState.Types.Request
+            {
+                TypeName = typeName,
+                Version = version,
+                RawState = new RawState { Json = ByteString.CopyFromUtf8(rawStateJson) },
+            },
+            TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.UpgradedState);
+    }
+
+    public async Task<ProtocolResponse> ReadDataSourceAsync(string typeName, ProtocolTestObject config)
+    {
+        ReadDataSource.Types.Response response = await _service.ReadDataSource(
+            new ReadDataSource.Types.Request { TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.State);
+    }
+
+    public async Task<ProtocolResponse> StopProviderAsync()
+    {
+        Stop.Types.Response response = await _service.Stop(new Stop.Types.Request(), TestServerCallContext.Instance);
+        return new ProtocolResponse(response.Error.Length == 0 ? Array.Empty<string>() : new[] { response.Error }, Array.Empty<ProtocolTestObject>());
+    }
+
+    private static DynamicValue ToDynamicValue(ProtocolTestObject value)
+    {
+        return new DynamicValue { Msgpack = ProtocolWire.Encode(value) };
+    }
+
+    private static ProtocolResponse ToResponse(RepeatedField<Diagnostic> diagnostics, params DynamicValue[] states)
+    {
+        return new ProtocolResponse(
+            diagnostics.Select(diagnostic => diagnostic.Detail).ToList(),
+            states
+                .Where(state => state is not null)
+                .Select(state => ProtocolWire.Decode(state.Msgpack))
+                .Where(decoded => decoded is not null)
+                .ToList());
+    }
+}
