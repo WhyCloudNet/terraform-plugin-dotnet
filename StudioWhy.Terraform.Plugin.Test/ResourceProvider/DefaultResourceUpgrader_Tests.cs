@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Serialization;
 using StudioWhy.Terraform.Plugin.Test.Services;
 using StudioWhy.Terraform.Plugin.Testing;
@@ -16,7 +17,11 @@ internal class DefaultResourceUpgrader_Tests
 {
     private const long CurrentSchemaVersion = 1;
     private const long OlderSchemaVersion = 0;
+    private const long NewerSchemaVersion = 2;
     private const long UnknownSchemaVersion = 99;
+    private const long NegativeSchemaVersion = -1;
+    private const long UnversionedCurrentSchemaVersion = 0;
+    private const long UnversionedNewerSchemaVersion = 1;
     private const string CurrentJson = """
         {
           "id": "abc",
@@ -54,10 +59,13 @@ internal class DefaultResourceUpgrader_Tests
     [SetUp]
     public void SetUp()
     {
-        _upgrader = new DefaultResourceUpgrader<ProtocolTestObject>(new DefaultDynamicValueSerializer());
+        _upgrader = new DefaultResourceUpgrader<ProtocolTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
     }
 
     private static ReadOnlyMemory<byte> Bytes(string json) => Encoding.UTF8.GetBytes(json);
+
+    private static string ExpectedUnknownVersionMessage(string typeName, long storedVersion, long currentVersion) =>
+        $"The stored state of {typeName} has schema version {storedVersion}, but this provider supports schema versions 0 to {currentVersion}. Use a provider version that supports schema version {storedVersion}.";
 
     [Test]
     public async Task UpgradeResourceStateAsync_ForTheCurrentVersion_KeepsTheState()
@@ -91,13 +99,36 @@ internal class DefaultResourceUpgrader_Tests
         Assert.That(upgraded.Name, Is.EqualTo("shouting"));
     }
 
-    [Test]
-    public async Task UpgradeResourceStateAsync_ForAnUnknownVersion_IgnoresTheVersionAndReadsTheJson()
+    [TestCase(NewerSchemaVersion)]
+    [TestCase(UnknownSchemaVersion)]
+    [TestCase(NegativeSchemaVersion)]
+    public void UpgradeResourceStateAsync_ForAVersionTheProviderDoesNotSupport_ThrowsWithTheTypeAndBothVersions(long storedVersion)
     {
-        // Characterizes today's behavior, not the intended contract: the default upgrader never looks at the version number.
-        ProtocolTestObject upgraded = await _upgrader.UpgradeResourceStateAsync(UnknownSchemaVersion, Bytes(CurrentJson));
+        TerraformResourceProviderException exception = Assert.ThrowsAsync<TerraformResourceProviderException>(
+            async () => await _upgrader.UpgradeResourceStateAsync(storedVersion, Bytes(CurrentJson)));
+
+        Assert.That(exception.Message, Is.EqualTo(ExpectedUnknownVersionMessage(nameof(ProtocolTestObject), storedVersion, CurrentSchemaVersion)));
+    }
+
+    [Test]
+    public async Task UpgradeResourceStateAsync_ForATypeWithoutASchemaVersion_TreatsVersionZeroAsCurrent()
+    {
+        DefaultResourceUpgrader<UnversionedTestObject> upgrader = new DefaultResourceUpgrader<UnversionedTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
+
+        UnversionedTestObject upgraded = await upgrader.UpgradeResourceStateAsync(UnversionedCurrentSchemaVersion, Bytes(CurrentJson));
 
         Assert.That(upgraded.Name, Is.EqualTo("current"));
+    }
+
+    [Test]
+    public void UpgradeResourceStateAsync_ForATypeWithoutASchemaVersionAndANewerVersion_Throws()
+    {
+        DefaultResourceUpgrader<UnversionedTestObject> upgrader = new DefaultResourceUpgrader<UnversionedTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
+
+        TerraformResourceProviderException exception = Assert.ThrowsAsync<TerraformResourceProviderException>(
+            async () => await upgrader.UpgradeResourceStateAsync(UnversionedNewerSchemaVersion, Bytes(CurrentJson)));
+
+        Assert.That(exception.Message, Is.EqualTo(ExpectedUnknownVersionMessage(nameof(UnversionedTestObject), UnversionedNewerSchemaVersion, UnversionedCurrentSchemaVersion)));
     }
 
     [Test]

@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
+using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
 using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.Services;
@@ -264,6 +267,50 @@ internal class ProviderServiceTest
     }
 
     [Test]
+    public async Task UpgradeResourceState_WithTheDefaultUpgraderForTheCurrentVersion_ReturnsTheStateWithoutDiagnostics()
+    {
+        IProviderProtocol protocol = CreateProtocol(hasConfigurator: true, DefaultUpgrader());
+
+        ProtocolResponse response = await protocol.UpgradeResourceStateAsync(
+            ProtocolTestData.ResourceTypeName, ProtocolTestData.CurrentSchemaVersion, ProtocolTestData.OldStateJson);
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States.Single().Name, Is.EqualTo(ProtocolTestData.OldName));
+    }
+
+    [Test]
+    public async Task UpgradeResourceState_WithTheDefaultUpgraderForAnOlderVersion_ReturnsTheStateWithoutDiagnostics()
+    {
+        IProviderProtocol protocol = CreateProtocol(hasConfigurator: true, DefaultUpgrader());
+
+        ProtocolResponse response = await protocol.UpgradeResourceStateAsync(
+            ProtocolTestData.ResourceTypeName, ProtocolTestData.OldSchemaVersion, ProtocolTestData.OldStateJson);
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(response.States.Single().Name, Is.EqualTo(ProtocolTestData.OldName));
+    }
+
+    [Test]
+    public async Task UpgradeResourceState_WithTheDefaultUpgraderForANewerVersion_ReturnsAnErrorDiagnosticAndNoState()
+    {
+        IProviderProtocol protocol = CreateProtocol(hasConfigurator: true, DefaultUpgrader());
+
+        ProtocolResponse response = await protocol.UpgradeResourceStateAsync(
+            ProtocolTestData.ResourceTypeName, ProtocolTestData.NewerSchemaVersion, ProtocolTestData.OldStateJson);
+
+        Assert.That(response.ErrorDiagnostics, Has.Count.EqualTo(1));
+        Assert.That(response.ErrorDiagnostics[0], Does.Contain(nameof(ProtocolTestObject)));
+        Assert.That(response.ErrorDiagnostics[0], Does.Contain($"schema version {ProtocolTestData.NewerSchemaVersion}"));
+        Assert.That(response.ErrorDiagnostics[0], Does.Contain($"0 to {ProtocolTestData.CurrentSchemaVersion}"));
+        Assert.That(response.States, Is.Empty);
+    }
+
+    private static IResourceUpgrader<ProtocolTestObject> DefaultUpgrader()
+    {
+        return new DefaultResourceUpgrader<ProtocolTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
+    }
+
+    [Test]
     public async Task ReadDataSource_ReturnsTheStateTheProviderRead()
     {
         ProtocolResponse response = await _protocol.ReadDataSourceAsync(
@@ -344,12 +391,12 @@ internal class ProviderServiceTest
         return new TestCaseData(rpc, typeName, call).SetArgDisplayNames(rpc);
     }
 
-    private IProviderProtocol CreateProtocol(bool hasConfigurator)
+    private IProviderProtocol CreateProtocol(bool hasConfigurator, IResourceUpgrader<ProtocolTestObject> upgrader = null)
     {
         return _version switch
         {
-            ProtocolVersion.Tfplugin5 => new Tfplugin5Protocol(_backend, _lifetime, hasConfigurator),
-            ProtocolVersion.Tfplugin6 => new Tfplugin6Protocol(_backend, _lifetime, hasConfigurator),
+            ProtocolVersion.Tfplugin5 => new Tfplugin5Protocol(_backend, _lifetime, hasConfigurator, upgrader),
+            ProtocolVersion.Tfplugin6 => new Tfplugin6Protocol(_backend, _lifetime, hasConfigurator, upgrader),
             _ => throw new ArgumentOutOfRangeException(nameof(_version), _version, null),
         };
     }
