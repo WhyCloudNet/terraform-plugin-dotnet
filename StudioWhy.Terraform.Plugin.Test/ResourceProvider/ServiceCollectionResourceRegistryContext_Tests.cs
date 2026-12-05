@@ -15,8 +15,7 @@ internal class HiddenResource
 {
 }
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class ServiceCollectionResourceRegistryContext_Tests
 {
     private const string ResourceName = "example_resource";

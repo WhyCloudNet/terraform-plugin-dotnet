@@ -11,14 +11,18 @@ namespace StudioWhy.Terraform.Plugin.Test.ProviderConfig;
 /// <summary>
 /// The provider configuration host of tfplugin5 and tfplugin6, called without the gRPC service.
 /// </summary>
-[TestFixture(ProtocolVersion.Tfplugin5)]
-[TestFixture(ProtocolVersion.Tfplugin6)]
-[Category(TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin5, Category = TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin6, Category = TestCategory.Unit)]
 internal class ProviderConfigurationHost_Tests
 {
     private const string EitherPayloadMessage = "Either MessagePack or Json must be non-empty.";
     private const string JsonName = "from json";
-    private const string ResourceJson = "{\"id\":\"json-id\",\"name\":\"from json\"}";
+    private const string ResourceJson = """
+        {
+          "id": "json-id",
+          "name": "from json"
+        }
+        """;
 
     private readonly ProtocolVersion _version;
     private FakeProviderBackend _backend;

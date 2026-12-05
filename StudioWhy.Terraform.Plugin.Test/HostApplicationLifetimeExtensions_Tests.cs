@@ -29,8 +29,7 @@ internal sealed record HandshakeLine(string CoreProtocolVersion, string AppProto
     }
 }
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class HostApplicationLifetimeExtensions_Tests
 {
     private const string ProviderName = "example.com/example/dotnetsample";

@@ -25,9 +25,8 @@ internal sealed record RegistryView(
     IReadOnlyDictionary<string, IReadOnlyList<string>> ResourceAttributes,
     IReadOnlyDictionary<string, IReadOnlyList<string>> DataSourceAttributes);
 
-[TestFixture(ProtocolVersion.Tfplugin5)]
-[TestFixture(ProtocolVersion.Tfplugin6)]
-[Category(TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin5, Category = TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin6, Category = TestCategory.Unit)]
 internal class ResourceRegistry_Tests
 {
     private const string ResourceName = "example_resource";

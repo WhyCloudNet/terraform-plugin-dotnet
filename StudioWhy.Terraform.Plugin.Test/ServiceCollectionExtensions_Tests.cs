@@ -14,8 +14,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test;
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class ServiceCollectionExtensions_Tests
 {
     private const string ProviderName = "example.com/example/dotnetsample";

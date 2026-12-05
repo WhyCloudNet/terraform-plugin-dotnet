@@ -15,8 +15,7 @@ namespace StudioWhy.Terraform.Plugin.Test;
 /// <summary>
 /// Builds the default host of a plugin without starting it, so no port is opened and no Terraform binary is needed.
 /// </summary>
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class TerraformPluginHost_Tests
 {
     private const string ProviderName = "example.com/example/dotnetsample";

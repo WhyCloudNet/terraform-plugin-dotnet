@@ -40,8 +40,7 @@ internal sealed class RecordingLoggerProvider : ILoggerProvider
     }
 }
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class Startup_Tests
 {
     private const string ProviderName = "example.com/example/dotnetsample";

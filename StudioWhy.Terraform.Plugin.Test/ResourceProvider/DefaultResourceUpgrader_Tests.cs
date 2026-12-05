@@ -11,16 +11,43 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class DefaultResourceUpgrader_Tests
 {
     private const long CurrentSchemaVersion = 1;
     private const long OlderSchemaVersion = 0;
     private const long UnknownSchemaVersion = 99;
-    private const string CurrentJson = "{\"id\":\"abc\",\"name\":\"current\"}";
-    private const string OlderJson = "{\"name\":\"older\"}";
-    private const string OlderJsonWithARemovedField = "{\"name\":\"older\",\"legacy_flag\":true}";
+    private const string CurrentJson = """
+        {
+          "id": "abc",
+          "name": "current"
+        }
+        """;
+
+    private const string OlderJson = """
+        {
+          "name": "older"
+        }
+        """;
+
+    private const string OlderJsonWithARemovedField = """
+        {
+          "name": "older",
+          "legacy_flag": true
+        }
+        """;
+
+    private const string UpperCaseNameJson = """
+        {
+          "NAME": "shouting"
+        }
+        """;
+
+    private const string NameOfTheWrongTypeJson = """
+        {
+          "name": 5
+        }
+        """;
 
     private DefaultResourceUpgrader<ProtocolTestObject> _upgrader;
 
@@ -59,7 +86,7 @@ internal class DefaultResourceUpgrader_Tests
     [Test]
     public async Task UpgradeResourceStateAsync_ForAPropertyNameInAnotherCase_ReadsItCaseInsensitively()
     {
-        ProtocolTestObject upgraded = await _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes("{\"NAME\":\"shouting\"}"));
+        ProtocolTestObject upgraded = await _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes(UpperCaseNameJson));
 
         Assert.That(upgraded.Name, Is.EqualTo("shouting"));
     }
@@ -96,7 +123,7 @@ internal class DefaultResourceUpgrader_Tests
     [Test]
     public void UpgradeResourceStateAsync_ForAFieldOfTheWrongType_ThrowsAJsonException()
     {
-        Assert.Throws<JsonException>(() => _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes("{\"name\":5}")));
+        Assert.Throws<JsonException>(() => _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes(NameOfTheWrongTypeJson)));
     }
 
     [Test]

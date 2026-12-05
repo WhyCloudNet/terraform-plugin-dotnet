@@ -10,8 +10,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test;
 
-[TestFixture]
-[Category(TestCategory.Unit)]
+[TestFixture(Category = TestCategory.Unit)]
 internal class CertificateGenerator_Tests
 {
     private const string SubjectName = "CN=127.0.0.1";

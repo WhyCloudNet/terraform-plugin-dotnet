@@ -10,14 +10,19 @@ namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 /// <summary>
 /// The resource host of tfplugin5 and tfplugin6, called without the gRPC service. The service tests cover the happy path of every RPC. These cover how the host reads a dynamic value, and the cases around it.
 /// </summary>
-[TestFixture(ProtocolVersion.Tfplugin5)]
-[TestFixture(ProtocolVersion.Tfplugin6)]
-[Category(TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin5, Category = TestCategory.Unit)]
+[TestFixture(ProtocolVersion.Tfplugin6, Category = TestCategory.Unit)]
 internal class ResourceProviderHost_Tests
 {
     private const string EitherPayloadMessage = "Either MessagePack or Json must be non-empty.";
     private const string JsonName = "from json";
-    private const string ResourceJson = "{\"id\":\"json-id\",\"name\":\"from json\"}";
+    private const string ResourceJson = """
+        {
+          "id": "json-id",
+          "name": "from json"
+        }
+        """;
+
     private const string FirstImportedId = "first";
     private const string SecondImportedId = "second";
     private const string RequestedImportId = "requested-id";
