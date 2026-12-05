@@ -1,0 +1,316 @@
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using StudioWhy.Terraform.Plugin.Testing;
+using StudioWhy.Terraform.Plugin.Testing.Json;
+
+namespace StudioWhy.Terraform.Plugin.Test.Functional;
+
+[TestFixture(TestOf = typeof(LifecycleResourceProvider), Category = TestCategory.Terraform)]
+public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
+{
+    private const string ResourceAddress = ResourceType + ".test";
+    private const string ImportedAddress = ResourceType + ".imported";
+    private const string ConfigFileName = "resource.tf";
+    private const string Create = "create";
+    private const string Update = "update";
+    private const string Delete = "delete";
+    private const string NoOp = "no-op";
+    private const string InitialName = "first";
+    private const string ChangedName = "second";
+    private const int InitialSize = 1;
+    private const int ChangedSize = 2;
+    private const int ExternalSize = 50;
+    private const string ExamplePassword = "example-password";
+    private const string SensitiveMask = "(sensitive value)";
+    private const string KnownAfterApply = "(known after apply)";
+    private const string ImportedId = "imported-id";
+    private const string UnknownId = "does-not-exist";
+
+    private static string ResourceConfig(string name, int? size = null, string secret = null)
+    {
+        string sizeLine = size is null ? string.Empty : $"  size = {size}\n";
+        string secretLine = secret is null ? string.Empty : $"  secret = \"{secret}\"\n";
+        return $$"""
+            resource "{{ResourceType}}" "test" {
+              name = "{{name}}"
+            {{sizeLine}}{{secretLine}}}
+            """;
+    }
+
+    private static string ImportedConfig(string name, int? size)
+    {
+        string sizeLine = size is null ? string.Empty : $"  size = {size}\n";
+        return $$"""
+            resource "{{ResourceType}}" "imported" {
+              name = "{{name}}"
+            {{sizeLine}}}
+            """;
+    }
+
+    private static Task WriteConfigAsync(ITerraformTestInstance terraform, string content)
+    {
+        return File.WriteAllTextAsync(Path.Combine(terraform.WorkDir, ConfigFileName), content);
+    }
+
+    private static async Task<JsonElement> ReadStateValuesAsync(ITerraformTestInstance terraform, string address)
+    {
+        string stateJson = await terraform.RunCommandAsync("show -json");
+        using JsonDocument document = JsonDocument.Parse(stateJson);
+        JsonElement resources = document.RootElement.GetProperty("values").GetProperty("root_module").GetProperty("resources");
+        foreach (JsonElement resource in resources.EnumerateArray())
+        {
+            if (resource.GetProperty("address").GetString() == address)
+            {
+                return resource.GetProperty("values").Clone();
+            }
+        }
+
+        Assert.Fail($"The state has no resource {address}.");
+        return default;
+    }
+
+    private static async Task<string> ApplyAndReadIdAsync(ITerraformTestInstance terraform)
+    {
+        await terraform.ApplyAsync();
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        return values.GetProperty("id").GetString();
+    }
+
+    [Test]
+    public async Task Plan_ForANewResource_CreatesItAndLeavesTheComputedValuesUnknown()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize));
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        TerraformJsonResourceChange change = plan.ResourceChanges.Single();
+        Assert.That(change.Change.Actions.Single(), Is.EqualTo(Create));
+        Assert.That(change.Change.After.GetProperty("name").GetString(), Is.EqualTo(InitialName));
+        Assert.That(change.Change.After.GetProperty("size").GetInt32(), Is.EqualTo(InitialSize));
+        Assert.That(change.Change.After.TryGetProperty("id", out JsonElement _), Is.False);
+        Assert.That(change.Change.After.TryGetProperty("label", out JsonElement _), Is.False);
+    }
+
+    [Test]
+    public async Task Apply_ForANewResource_StoresItAndFillsTheComputedId()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize));
+
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        Assert.That(id, Is.Not.Empty);
+        LifecycleResource stored = Store.Find(id);
+        Assert.That(stored, Is.Not.Null);
+        Assert.That(stored.Name, Is.EqualTo(InitialName));
+        Assert.That(stored.Size, Is.EqualTo(InitialSize));
+    }
+
+    [Test]
+    public async Task Apply_ForANewResource_ComputesTheLabelFromTheName()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        await terraform.ApplyAsync();
+
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+
+        Assert.That(values.GetProperty("label").GetString(), Is.EqualTo(LifecycleResourceProvider.LabelFor(InitialName)));
+    }
+
+    [Test]
+    public async Task Plan_AfterApply_HasNoChanges()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize));
+        await terraform.ApplyAsync();
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(NoOp));
+    }
+
+    [Test]
+    public async Task Apply_AfterChangingAnOptionalValue_UpdatesTheResourceInPlace()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize));
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, ChangedSize));
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+        await terraform.ApplyAsync();
+
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(Update));
+        Assert.That(plan.ResourceChanges.Single().Change.Before.GetProperty("size").GetInt32(), Is.EqualTo(InitialSize));
+        Assert.That(plan.ResourceChanges.Single().Change.After.GetProperty("size").GetInt32(), Is.EqualTo(ChangedSize));
+        Assert.That(Store.Find(id).Size, Is.EqualTo(ChangedSize));
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(id));
+    }
+
+    [Test]
+    public async Task Apply_AfterChangingTheName_UpdatesInPlaceAndRecomputesTheLabel()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        await WriteConfigAsync(terraform, ResourceConfig(ChangedName));
+        string planText = await terraform.PlanAsync();
+        await terraform.ApplyAsync();
+
+        Assert.That(planText, Does.Contain("update in-place"));
+        Assert.That(planText, Does.Contain(KnownAfterApply));
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(id));
+        Assert.That(values.GetProperty("label").GetString(), Is.EqualTo(LifecycleResourceProvider.LabelFor(ChangedName)));
+        Assert.That(Store.Find(id).Label, Is.EqualTo(LifecycleResourceProvider.LabelFor(ChangedName)));
+    }
+
+    [Test]
+    public async Task Apply_WithTheReplaceOption_DestroysTheOldResourceAndCreatesANewOne()
+    {
+        // The host cannot ask Terraform for a forced replacement on its own: the plan response has no
+        // requires-replace paths. The replace option of the Terraform command is what exercises replacement here.
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string oldId = await ApplyAndReadIdAsync(terraform);
+
+        string planText = await terraform.RunCommandAsync($"plan -no-color -replace={ResourceAddress}");
+        await terraform.RunCommandAsync($"apply -no-color -input=false -auto-approve=true -replace={ResourceAddress}");
+
+        Assert.That(planText, Does.Contain("will be replaced, as requested"));
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        string newId = values.GetProperty("id").GetString();
+        Assert.That(newId, Is.Not.EqualTo(oldId));
+        Assert.That(Store.Find(oldId), Is.Null);
+        Assert.That(Store.Find(newId), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task Destroy_AfterApply_RemovesTheResourceFromTheStoreAndTheState()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        await terraform.RunCommandAsync("destroy -no-color -input=false -auto-approve=true");
+
+        Assert.That(Store.Find(id), Is.Null);
+        string stateList = await terraform.RunCommandAsync("state list");
+        Assert.That(stateList.Trim(), Is.Empty);
+    }
+
+    [Test]
+    public async Task Apply_AfterRemovingTheResourceFromTheConfig_DeletesIt()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        await WriteConfigAsync(terraform, string.Empty);
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+        await terraform.ApplyAsync();
+
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(Delete));
+        Assert.That(Store.Find(id), Is.Null);
+    }
+
+    [Test]
+    public async Task Plan_AfterAnExternalChange_RefreshesTheStateAndPlansToRestoreTheConfiguredValue()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize));
+        string id = await ApplyAndReadIdAsync(terraform);
+        LifecycleResource changed = Store.Find(id);
+        changed.Size = ExternalSize;
+        Store.Save(changed);
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        TerraformJsonChange change = plan.ResourceChanges.Single().Change;
+        Assert.That(change.Actions.Single(), Is.EqualTo(Update));
+        Assert.That(change.Before.GetProperty("size").GetInt32(), Is.EqualTo(ExternalSize));
+        Assert.That(change.After.GetProperty("size").GetInt32(), Is.EqualTo(InitialSize));
+    }
+
+    [Test]
+    public async Task Plan_AfterTheResourceWasDeletedExternally_PlansToCreateItAgain()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+        Store.Remove(id);
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(Create));
+    }
+
+    [Test]
+    public async Task Import_ForAnExistingResource_FillsTheStateSoThatThePlanHasNoChanges()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        Store.Save(new LifecycleResource
+        {
+            Id = ImportedId,
+            Name = InitialName,
+            Size = InitialSize,
+            Label = LifecycleResourceProvider.LabelFor(InitialName),
+        });
+        string config = ImportedConfig(InitialName, InitialSize);
+        await WriteConfigAsync(terraform, config);
+
+        await terraform.ImportAsync(ImportedAddress, ImportedId);
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(NoOp));
+        JsonElement values = await ReadStateValuesAsync(terraform, ImportedAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(ImportedId));
+        Assert.That(values.GetProperty("label").GetString(), Is.EqualTo(LifecycleResourceProvider.LabelFor(InitialName)));
+    }
+
+    [Test]
+    public async Task Import_ForAnUnknownId_FailsWithTheMessageOfTheProvider()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        string config = ImportedConfig(InitialName, null);
+        await WriteConfigAsync(terraform, config);
+
+        TerraformCommandException exception = Assert.ThrowsAsync<TerraformCommandException>(
+            async () => await terraform.ImportAsync(ImportedAddress, UnknownId));
+
+        Assert.That(exception.Output, Does.Contain($"No resource with the id {UnknownId} exists."));
+    }
+
+    [Test]
+    public async Task Plan_ForASensitiveAttribute_MasksTheValueInTheOutput()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, secret: ExamplePassword));
+
+        string planText = await terraform.PlanAsync();
+
+        Assert.That(planText, Does.Contain(SensitiveMask));
+        Assert.That(planText, Does.Not.Contain(ExamplePassword));
+    }
+
+    [Test]
+    public async Task Apply_ForASensitiveAttribute_MarksItSensitiveInTheStateButStoresTheValue()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, secret: ExamplePassword));
+
+        string id = await ApplyAndReadIdAsync(terraform);
+
+        Assert.That(Store.Find(id).Secret, Is.EqualTo(ExamplePassword));
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+        Resource resource = plan.PriorState.Values.RootModule.Resources.Single();
+        Assert.That(resource.SensitiveValues.GetProperty("secret").GetBoolean(), Is.True);
+    }
+}
