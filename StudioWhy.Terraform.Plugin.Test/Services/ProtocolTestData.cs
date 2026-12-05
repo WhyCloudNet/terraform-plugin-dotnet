@@ -17,6 +17,9 @@ internal static class ProtocolTestData
     public const string NameAttribute = "name";
 
     public const long OldSchemaVersion = 0;
+    public const long CurrentSchemaVersion = 1;
+    public const long NewerSchemaVersion = 2;
+    public const string OldName = "old";
     public const string OldStateJson = """
         {
           "name": "old"

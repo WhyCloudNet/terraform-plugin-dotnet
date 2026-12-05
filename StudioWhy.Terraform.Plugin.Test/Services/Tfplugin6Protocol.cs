@@ -23,7 +23,7 @@ internal sealed class Tfplugin6Protocol : IProviderProtocol
 {
     private readonly TerraformProviderService _service;
 
-    public Tfplugin6Protocol(FakeProviderBackend backend, FakeHostApplicationLifetime lifetime, bool hasConfigurator)
+    public Tfplugin6Protocol(FakeProviderBackend backend, FakeHostApplicationLifetime lifetime, bool hasConfigurator, IResourceUpgrader<ProtocolTestObject> upgrader = null)
     {
         ISchemaBuilder schemaBuilder = new SchemaBuilder(NullLogger<SchemaBuilder>.Instance, new TerraformTypeBuilder(), new TerraformAttributeResolver());
         ResourceRegistry registry = new ResourceRegistry(
@@ -37,7 +37,7 @@ internal sealed class Tfplugin6Protocol : IProviderProtocol
         ServiceProvider services = new ServiceCollection()
             .AddSingleton<IResourceProvider<ProtocolTestObject>>(backend)
             .AddSingleton<IDataSourceProvider<ProtocolTestObject>>(backend)
-            .AddSingleton<IResourceUpgrader<ProtocolTestObject>>(backend)
+            .AddSingleton<IResourceUpgrader<ProtocolTestObject>>(upgrader ?? backend)
             .AddSingleton<IProviderConfigurator<ProtocolTestObject>>(backend)
             .AddSingleton<IDynamicValueSerializer, DefaultDynamicValueSerializer>()
             .AddTransient(typeof(ProviderConfigurationHost<>))
