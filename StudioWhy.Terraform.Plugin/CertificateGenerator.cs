@@ -69,7 +69,7 @@ public static class CertificateGenerator
         // Sign certificate
         Asn1SignatureFactory signatureFactory = new("SHA256WithRSA", issuerPrivKey, random);
         Org.BouncyCastle.X509.X509Certificate certificate = certificateGenerator.Generate(signatureFactory);
-        X509Certificate2 x509 = X509CertificateLoader.LoadPkcs12(certificate.GetEncoded(), null, X509KeyStorageFlags.Exportable);
+        X509Certificate2 x509 = X509CertificateLoader.LoadCertificate(certificate.GetEncoded());
 
         // Private key
         PrivateKeyInfo privateKeyInfo = PrivateKeyInfoFactory.CreatePrivateKeyInfo(subjectKeyPair.Private);
@@ -90,6 +90,6 @@ public static class CertificateGenerator
         // https://github.com/dotnet/runtime/issues/23749
         X509Certificate2 cert = x509.CopyWithPrivateKey(rsa1);
 
-        return X509CertificateLoader.LoadCertificate(cert.Export(X509ContentType.Pkcs12));
+        return X509CertificateLoader.LoadPkcs12(cert.Export(X509ContentType.Pkcs12), null);
     }
 }

@@ -31,6 +31,16 @@ internal sealed class FakeProviderBackend :
     /// </summary>
     public bool ResourceIsGone { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the data source <see cref="IDataSourceProvider{T}.ReadAsync(T)"/> reports nothing found.
+    /// </summary>
+    public bool DataSourceIsEmpty { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resources <see cref="ImportAsync(string)"/> returns. Null means one resource that carries the imported id.
+    /// </summary>
+    public IList<ProtocolTestObject> ImportResult { get; set; }
+
     public List<ProtocolTestObject> Deleted { get; } = new List<ProtocolTestObject>();
 
     public ProtocolTestObject Configured { get; private set; }
@@ -67,13 +77,13 @@ internal sealed class FakeProviderBackend :
 
     public Task<IList<ProtocolTestObject>> ImportAsync(string id)
     {
-        IList<ProtocolTestObject> imported = new List<ProtocolTestObject> { new ProtocolTestObject { Id = id } };
+        IList<ProtocolTestObject> imported = ImportResult ?? new List<ProtocolTestObject> { new ProtocolTestObject { Id = id } };
         return Complete(imported);
     }
 
     Task<ProtocolTestObject> IDataSourceProvider<ProtocolTestObject>.ReadAsync(ProtocolTestObject request)
     {
-        return Complete(new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = request.Name });
+        return Complete(DataSourceIsEmpty ? null : new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = request.Name });
     }
 
     public Task<ProtocolTestObject> UpgradeResourceStateAsync(long schemaVersion, ReadOnlyMemory<byte> json)

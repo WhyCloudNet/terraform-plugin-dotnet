@@ -17,7 +17,11 @@ internal static class ProtocolTestData
     public const string NameAttribute = "name";
 
     public const long OldSchemaVersion = 0;
-    public const string OldStateJson = "{\"name\":\"old\"}";
+    public const string OldStateJson = """
+        {
+          "name": "old"
+        }
+        """;
 
     /// <summary>
     /// The detail the services return for a type name that is not registered.
