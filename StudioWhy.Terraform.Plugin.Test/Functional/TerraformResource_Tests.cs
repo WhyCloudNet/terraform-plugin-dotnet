@@ -11,44 +11,25 @@ using StudioWhy.Terraform.Plugin.Testing;
 namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
 [TestFixture(Category = TestCategory.Terraform)]
-public class TerraformResourceTest
+public class TerraformResource_Tests : TerraformProviderFixtureBase
 {
-    private const string ProviderName = "test";
+    private const string TestProviderName = "test";
 
-    private TerraformTestHost _host;
-
-    [OneTimeSetUp]
-    public void Setup()
+    public TerraformResource_Tests()
+        : base(TestProviderName)
     {
-        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
-        if (string.IsNullOrEmpty(terraformBin))
-        {
-            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
-        }
-
-        _host = new TerraformTestHost(terraformBin);
-        _host.Start($"example.com/example/{ProviderName}", Configure);
     }
 
-    [OneTimeTearDown]
-    public async Task TearDown()
-    {
-        if (_host != null)
-        {
-            await _host.DisposeAsync();
-        }
-    }
-
-    private void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
+    protected override void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
     {
         services.AddSingleton<IResourceProvider<TestResource>, TestResourceProvider>();
         registryContext.RegisterResource<TestResource>($"{ProviderName}_resource");
     }
 
     [Test]
-    public async Task TestPlanCreateAllFields()
+    public async Task Plan_ForAResourceWithEveryField_PlansACreateWithEveryValue()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
@@ -141,9 +122,9 @@ public class TerraformResourceTest
     }
 
     [Test]
-    public async Task TestPlanCreateOnlyRequiredFields()
+    public async Task Plan_ForAResourceWithOnlyTheRequiredFields_PlansACreateWithNullOptionals()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 

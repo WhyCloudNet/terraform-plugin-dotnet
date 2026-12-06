@@ -121,4 +121,31 @@ internal class TerraformType_Tests
         Assert.That(new TerraformType.TfSet(obj).ValueType, Is.SameAs(obj));
         Assert.That(new TerraformType.TfList(obj).ValueType, Is.SameAs(obj));
     }
+
+    [Test]
+    public void Equals_ForTwoObjectsWithTheSameAttributesInADifferentOrder_ReturnsTrueWithTheSameHash()
+    {
+        TerraformType.TfObject first = new(
+            Attributes(("a", new TerraformType.TfNumber()), ("b", new TerraformType.TfNumber()), ("c", new TerraformType.TfNumber())),
+            ImmutableHashSet.Create("a", "b"));
+        TerraformType.TfObject second = new(
+            Attributes(("c", new TerraformType.TfNumber()), ("b", new TerraformType.TfNumber()), ("a", new TerraformType.TfNumber())),
+            ImmutableHashSet.Create("b", "a"));
+
+        Assert.That(first.GetHashCode(), Is.EqualTo(second.GetHashCode()));
+        Assert.That(first, Is.EqualTo(second));
+    }
+
+    [Test]
+    public void Equals_ForTwoObjectsWithDifferentOptionalNames_ReturnsFalse()
+    {
+        TerraformType.TfObject first = new(
+            Attributes(("a", new TerraformType.TfNumber()), ("b", new TerraformType.TfNumber()), ("c", new TerraformType.TfNumber())),
+            ImmutableHashSet.Create("a", "b"));
+        TerraformType.TfObject second = new(
+            Attributes(("c", new TerraformType.TfNumber()), ("b", new TerraformType.TfNumber()), ("a", new TerraformType.TfNumber())),
+            ImmutableHashSet.Create("a"));
+
+        Assert.That(first, Is.Not.EqualTo(second));
+    }
 }

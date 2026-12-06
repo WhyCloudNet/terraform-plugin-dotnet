@@ -10,7 +10,7 @@ namespace StudioWhy.Terraform.Plugin.Test.Services;
 /// </summary>
 [TestFixture]
 [Category(TestCategory.Unit)]
-internal class Tfplugin6ProviderServiceTest
+internal class Tfplugin6ProviderService_Tests
 {
     private const string UnsupportedCallFunction = "The CallFunction RPC is not supported by this provider.";
     private const string UnsupportedGetFunctions = "The GetFunctions RPC is not supported by this provider.";

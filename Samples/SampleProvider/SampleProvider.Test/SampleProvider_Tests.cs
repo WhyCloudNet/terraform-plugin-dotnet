@@ -11,35 +11,16 @@ using StudioWhy.Terraform.Plugin.Testing;
 namespace SampleProvider.Test;
 
 [TestFixture(Category = TestCategory.Terraform)]
-public class SampleProviderTest
+public class SampleProvider_Tests : TerraformProviderFixtureBase
 {
-    private const string ProviderName = "sampleprovider";
+    private const string SampleProviderName = "sampleprovider";
 
-    private TerraformTestHost _host;
-
-    [OneTimeSetUp]
-    public void Setup()
+    public SampleProvider_Tests()
+        : base(SampleProviderName)
     {
-        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
-        if (string.IsNullOrEmpty(terraformBin))
-        {
-            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
-        }
-
-        _host = new TerraformTestHost(terraformBin);
-        _host.Start($"example.com/example/{ProviderName}", Configure);
     }
 
-    [OneTimeTearDown]
-    public async Task TearDown()
-    {
-        if (_host != null)
-        {
-            await _host.DisposeAsync();
-        }
-    }
-
-    private void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
+    protected override void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
     {
         services.AddSingleton<SampleConfigurator>();
         services.AddTerraformProviderConfigurator<Configuration, SampleConfigurator>();
@@ -48,9 +29,9 @@ public class SampleProviderTest
     }
 
     [Test]
-    public async Task TestCreateFile()
+    public async Task Apply_ForAFileResource_CreatesTheFileWithTheContent()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
         var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
@@ -71,9 +52,9 @@ content = ""{fileContent}""
     }
 
     [Test]
-    public async Task TestUpdateFile()
+    public async Task Apply_AfterChangingTheContent_UpdatesTheFile()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
         var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
@@ -104,9 +85,9 @@ content = ""{updatedContent}""
     }
 
     [Test]
-    public async Task TestDeleteFile()
+    public async Task Apply_AfterRemovingTheResource_DeletesTheFile()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
         var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
@@ -128,9 +109,9 @@ content = ""Content""
     }
 
     [Test]
-    public async Task TestImportFile()
+    public async Task Import_ForAnExistingFile_PlansNoChanges()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourceAddress = $"{ProviderName}_file.imported";
 
@@ -152,9 +133,9 @@ content = ""Something to import.""
     }
 
     [Test]
-    public async Task TestConfigureFileHeader()
+    public async Task Apply_WithAFileHeaderInTheProviderConfiguration_WritesTheHeaderBeforeTheContent()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName, configureProvider: false);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync(configureProvider: false);
 
         await File.AppendAllTextAsync(terraform.WorkDir + "/conf.tf", $@"
 provider ""{ProviderName}"" {{

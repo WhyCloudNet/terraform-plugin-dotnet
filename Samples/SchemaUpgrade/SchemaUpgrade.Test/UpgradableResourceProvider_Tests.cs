@@ -12,9 +12,9 @@ using StudioWhy.Terraform.Plugin.Testing.Json;
 namespace SchemaUpgrade.Test;
 
 [TestFixture(Category = TestCategory.Terraform)]
-public class UpgradableResourceProviderTest
+public class UpgradableResourceProvider_Tests : TerraformProviderFixtureBase
 {
-    private const string ProviderName = "schemaupgrade";
+    private const string SchemaUpgradeProviderName = "schemaupgrade";
     private const string StateFileName = "terraform.tfstate";
     private const string StoredValue = "some value";
     private const string StoredId = "3177850b-424f-462e-aaa2-6ce4d55fd186";
@@ -56,31 +56,12 @@ public class UpgradableResourceProviderTest
         }
         """;
 
-    private TerraformTestHost _host;
-
-    [OneTimeSetUp]
-    public void Setup()
+    public UpgradableResourceProvider_Tests()
+        : base(SchemaUpgradeProviderName)
     {
-        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
-        if (string.IsNullOrEmpty(terraformBin))
-        {
-            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
-        }
-
-        _host = new TerraformTestHost(terraformBin);
-        _host.Start($"example.com/example/{ProviderName}", Configure);
     }
 
-    [OneTimeTearDown]
-    public async Task TearDown()
-    {
-        if (_host != null)
-        {
-            await _host.DisposeAsync();
-        }
-    }
-
-    private void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
+    protected override void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
     {
         services.AddSingleton<IResourceProvider<UpgradableResourceV2>, UpgradableResourceProvider>();
         registryContext.RegisterResource<UpgradableResourceV2>($"{ProviderName}_sampleresource");
@@ -96,7 +77,7 @@ public class UpgradableResourceProviderTest
     [Test]
     public async Task Plan_ForStateOfAnOlderSchemaVersion_UpgradesItAndPlansNoChanges()
     {
-        using ITerraformTestInstance terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
         await WriteResourceAndStateAsync(terraform, VersionOneState);
 
         TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
@@ -112,7 +93,7 @@ public class UpgradableResourceProviderTest
     [Test]
     public async Task Apply_ForStateOfAnOlderSchemaVersion_WritesTheStateBackAtTheCurrentVersion()
     {
-        using ITerraformTestInstance terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
         await WriteResourceAndStateAsync(terraform, VersionOneState);
 
         await terraform.ApplyAsync();
@@ -130,7 +111,7 @@ public class UpgradableResourceProviderTest
     [Test]
     public async Task Plan_ForStateOfAnUnsupportedSchemaVersion_Fails()
     {
-        using ITerraformTestInstance terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
         string unsupportedVersionState = VersionOneState.Replace("\"schema_version\": 1", $"\"schema_version\": {UnsupportedSchemaVersion}");
         await WriteResourceAndStateAsync(terraform, unsupportedVersionState);
 

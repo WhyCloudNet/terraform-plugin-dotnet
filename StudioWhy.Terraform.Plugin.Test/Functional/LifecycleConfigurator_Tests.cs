@@ -15,7 +15,7 @@ public class LifecycleConfigurator_Tests : LifecycleFixtureBase
     private static string ProviderConfig(string endpoint)
     {
         return $$"""
-            provider "{{ProviderName}}" {
+            provider "{{LifecycleProviderName}}" {
               endpoint = "{{endpoint}}"
             }
 
