@@ -32,15 +32,18 @@ class ResourceProviderHost<T>
 
     public async Task<ReadResource.Types.Response> ReadResource(ReadResource.Types.Request request)
     {
+        using ProviderWarningScope warnings = ProviderWarnings.BeginScope();
         var current = DeserializeDynamicValue(request.CurrentState);
 
         var read = await _resourceProvider.ReadAsync(current);
         var readSerialized = read is null ? null : SerializeDynamicValue(read);
 
-        return new ReadResource.Types.Response
+        ReadResource.Types.Response response = new ReadResource.Types.Response
         {
             NewState = readSerialized,
         };
+        response.Diagnostics.AddRange(ToWarningDiagnostics(warnings));
+        return response;
     }
 
     public async Task<PlanResourceChange.Types.Response> PlanResourceChange(PlanResourceChange.Types.Request request)
@@ -59,35 +62,31 @@ class ResourceProviderHost<T>
 
     public async Task<ApplyResourceChange.Types.Response> ApplyResourceChange(ApplyResourceChange.Types.Request request)
     {
+        using ProviderWarningScope warnings = ProviderWarnings.BeginScope();
         var prior = DeserializeDynamicValue(request.PriorState);
         var planned = DeserializeDynamicValue(request.PlannedState);
 
+        ApplyResourceChange.Types.Response response = new ApplyResourceChange.Types.Response();
         if (planned == null)
         {
             // Delete
             await _resourceProvider.DeleteAsync(prior);
-            return new ApplyResourceChange.Types.Response();
         }
         else if (prior == null)
         {
             // Create
             var created = await _resourceProvider.CreateAsync(planned);
-            var createdSerialized = SerializeDynamicValue(created);
-            return new ApplyResourceChange.Types.Response
-            {
-                NewState = createdSerialized,
-            };
+            response.NewState = SerializeDynamicValue(created);
         }
         else
         {
             // Update
             var updated = await _resourceProvider.UpdateAsync(prior, planned);
-            var updatedSerialized = SerializeDynamicValue(updated);
-            return new ApplyResourceChange.Types.Response
-            {
-                NewState = updatedSerialized,
-            };
+            response.NewState = SerializeDynamicValue(updated);
         }
+
+        response.Diagnostics.AddRange(ToWarningDiagnostics(warnings));
+        return response;
     }
 
     public async Task<ImportResourceState.Types.Response> ImportResourceState(ImportResourceState.Types.Request request)
@@ -102,6 +101,16 @@ class ResourceProviderHost<T>
         }));
 
         return response;
+    }
+
+    private static IEnumerable<Diagnostic> ToWarningDiagnostics(ProviderWarningScope warnings)
+    {
+        return warnings.Warnings.Select(warning => new Diagnostic
+        {
+            Severity = Diagnostic.Types.Severity.Warning,
+            Summary = warning.Summary,
+            Detail = warning.Detail ?? string.Empty,
+        });
     }
 
     private T DeserializeDynamicValue(DynamicValue value)

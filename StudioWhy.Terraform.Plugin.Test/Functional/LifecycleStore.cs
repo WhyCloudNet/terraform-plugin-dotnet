@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 
 namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
@@ -9,6 +10,11 @@ namespace StudioWhy.Terraform.Plugin.Test.Functional;
 public class LifecycleStore
 {
     private readonly ConcurrentDictionary<string, LifecycleResource> _resources = new ConcurrentDictionary<string, LifecycleResource>();
+
+    /// <summary>
+    /// Gets or sets the warning that <see cref="LifecycleResourceProvider.DeleteAsync"/> reports. Null means it reports none.
+    /// </summary>
+    public ProviderWarning DeleteWarning { get; set; }
 
     public void Save(LifecycleResource resource)
     {

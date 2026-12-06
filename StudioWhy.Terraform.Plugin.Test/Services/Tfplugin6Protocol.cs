@@ -157,6 +157,12 @@ internal sealed class Tfplugin6Protocol : IProviderProtocol
                 .Where(state => state is not null)
                 .Select(state => ProtocolWire.Decode(state.Msgpack))
                 .Where(decoded => decoded is not null)
-                .ToList());
+                .ToList())
+        {
+            Warnings = diagnostics
+                .Where(diagnostic => diagnostic.Severity == Diagnostic.Types.Severity.Warning)
+                .Select(diagnostic => new ProtocolWarning(diagnostic.Summary, diagnostic.Detail))
+                .ToList(),
+        };
     }
 }
