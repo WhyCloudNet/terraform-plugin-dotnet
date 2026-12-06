@@ -17,14 +17,14 @@ namespace StudioWhy.Terraform.Plugin.Test.Services;
 [TestFixture(ProtocolVersion.Tfplugin5)]
 [TestFixture(ProtocolVersion.Tfplugin6)]
 [Category(TestCategory.Unit)]
-internal class ProviderServiceTest
+internal class ProviderService_Tests
 {
     private readonly ProtocolVersion _version;
     private FakeProviderBackend _backend;
     private FakeHostApplicationLifetime _lifetime;
     private IProviderProtocol _protocol;
 
-    public ProviderServiceTest(ProtocolVersion version)
+    public ProviderService_Tests(ProtocolVersion version)
     {
         _version = version;
     }

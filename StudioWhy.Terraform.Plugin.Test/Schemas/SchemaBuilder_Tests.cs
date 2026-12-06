@@ -256,6 +256,38 @@ internal class Tfplugin6SchemaBuilder_Tests
 
         Assert.That(exception.Message, Does.StartWith("Missing KeyAttribute on"));
     }
+
+    [Test]
+    public void BuildSchema_ForTheTestResource_ListsEveryAttributeWithItsTypeDescriptionAndFlags()
+    {
+        Tfplugin6.Schema schema = _builder.BuildSchema(typeof(TestResource));
+
+        Assert.That(schema.Block, Is.Not.Null);
+        IList<Tfplugin6.Schema.Types.Attribute> attributes = schema.Block.Attributes;
+        Assert.That(attributes, Has.Count.EqualTo(15));
+
+        Tfplugin6.Schema.Types.Attribute id = attributes.Single(x => x.Name == "id");
+        Assert.That(id.Type.ToStringUtf8(), Is.EqualTo("\"string\""));
+        Assert.That(id.Description, Is.EqualTo("Unique ID for this resource."));
+        Assert.That((id.Optional, id.Required, id.Computed), Is.EqualTo((true, false, true)));
+
+        Tfplugin6.Schema.Types.Attribute requiredString = attributes.Single(x => x.Name == "required_string");
+        Assert.That(requiredString.Type.ToStringUtf8(), Is.EqualTo("\"string\""));
+        Assert.That(requiredString.Description, Is.EqualTo("This is required."));
+        Assert.That((requiredString.Optional, requiredString.Required, requiredString.Computed), Is.EqualTo((false, true, false)));
+
+        Tfplugin6.Schema.Types.Attribute requiredInt = attributes.Single(x => x.Name == "required_int");
+        Assert.That(requiredInt.Type.ToStringUtf8(), Is.EqualTo("\"number\""));
+        Assert.That(requiredInt.Description, Is.EqualTo("This is required."));
+        Assert.That((requiredInt.Optional, requiredInt.Required, requiredInt.Computed), Is.EqualTo((false, true, false)));
+
+        Tfplugin6.Schema.Types.Attribute requiredObject = attributes.Single(x => x.Name == "object_1");
+        Assert.That(
+            requiredObject.NestedType.ToString(),
+            Is.EqualTo("""{ "attributes": [ { "name": "required_string", "type": "InN0cmluZyI=", "required": true }, { "name": "nested_int", "type": "Im51bWJlciI=", "optional": true } ], "nesting": "SINGLE" }"""));
+        Assert.That(requiredObject.Description, Is.EqualTo("An object."));
+        Assert.That((requiredObject.Optional, requiredObject.Required, requiredObject.Computed), Is.EqualTo((false, true, false)));
+    }
 }
 
 /// <summary>

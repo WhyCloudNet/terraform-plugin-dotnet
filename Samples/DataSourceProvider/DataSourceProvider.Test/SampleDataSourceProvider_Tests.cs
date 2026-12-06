@@ -10,35 +10,16 @@ using StudioWhy.Terraform.Plugin.Testing;
 namespace DataSourceProvider.Test;
 
 [TestFixture(Category = TestCategory.Terraform)]
-public class SampleDataSourceProviderTest
+public class SampleDataSourceProvider_Tests : TerraformProviderFixtureBase
 {
-    private const string ProviderName = "datasourceprovider";
+    private const string DataSourceProviderName = "datasourceprovider";
 
-    private TerraformTestHost _host;
-
-    [OneTimeSetUp]
-    public void Setup()
+    public SampleDataSourceProvider_Tests()
+        : base(DataSourceProviderName)
     {
-        string terraformBin = Environment.GetEnvironmentVariable(TerraformTestEnvironment.BinaryVariable);
-        if (string.IsNullOrEmpty(terraformBin))
-        {
-            Assert.Ignore(TerraformTestEnvironment.SkipMessage);
-        }
-
-        _host = new TerraformTestHost(terraformBin);
-        _host.Start($"example.com/example/{ProviderName}", Configure);
     }
 
-    [OneTimeTearDown]
-    public async Task TearDown()
-    {
-        if (_host != null)
-        {
-            await _host.DisposeAsync();
-        }
-    }
-
-    private void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
+    protected override void Configure(IServiceCollection services, IResourceRegistryContext registryContext)
     {
         services.AddSingleton<SampleConfigurator>();
         services.AddTerraformProviderConfigurator<Configuration, SampleConfigurator>();
@@ -47,9 +28,9 @@ public class SampleDataSourceProviderTest
     }
 
     [Test]
-    public async Task TestReadDataSource()
+    public async Task Plan_ForTheDataSourceWithoutProviderData_ReadsTheDefaultData()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
@@ -65,9 +46,9 @@ id = ""test""
     }
 
     [Test]
-    public async Task TestConfigureDataSource()
+    public async Task Plan_ForTheDataSourceWithProviderData_ReadsTheConfiguredData()
     {
-        using var terraform = await _host.CreateTerraformTestInstanceAsync(ProviderName, configureProvider: false);
+        using ITerraformTestInstance terraform = await CreateTerraformAsync(configureProvider: false);
 
         var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
