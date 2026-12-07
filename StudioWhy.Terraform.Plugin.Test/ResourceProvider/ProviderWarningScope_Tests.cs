@@ -7,7 +7,7 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
-[TestFixture(TestOf = typeof(ProviderWarnings), Category = TestCategory.Unit)]
+[TestFixture(TestOf = typeof(ProviderWarningScope), Category = TestCategory.Unit)]
 public class ProviderWarningScope_Tests
 {
     private const string FirstSummary = "first warning";
