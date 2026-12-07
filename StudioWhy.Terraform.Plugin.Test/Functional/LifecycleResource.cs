@@ -32,6 +32,11 @@ public class LifecycleResource
     [Sensitive]
     public string Secret { get; set; }
 
+    [Key("region")]
+    [RequiresReplace]
+    [Description("An optional region. Changing it cannot be done in place, so Terraform replaces the resource.")]
+    public string Region { get; set; }
+
     [Key("label")]
     [Computed(typeof(ComputedStringValueFormatter))]
     [Description("A label the provider computes from the name.")]

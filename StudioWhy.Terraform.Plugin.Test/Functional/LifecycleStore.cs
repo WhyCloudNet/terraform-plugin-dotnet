@@ -44,6 +44,7 @@ public class LifecycleStore
             Name = resource.Name,
             Size = resource.Size,
             Secret = resource.Secret,
+            Region = resource.Region,
             Label = resource.Label,
         };
     }
