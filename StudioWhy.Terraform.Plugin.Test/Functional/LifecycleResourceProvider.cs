@@ -57,6 +57,11 @@ public class LifecycleResourceProvider : IResourceProvider<LifecycleResource>
     public Task DeleteAsync(LifecycleResource resource)
     {
         _store.Remove(resource.Id);
+        if (_store.DeleteWarning is not null)
+        {
+            ProviderWarnings.Add(_store.DeleteWarning.Summary, _store.DeleteWarning.Detail);
+        }
+
         return Task.CompletedTask;
     }
 

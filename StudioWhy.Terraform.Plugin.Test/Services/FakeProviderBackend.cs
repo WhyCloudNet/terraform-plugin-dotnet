@@ -41,6 +41,11 @@ internal sealed class FakeProviderBackend :
     /// </summary>
     public IList<ProtocolTestObject> ImportResult { get; set; }
 
+    /// <summary>
+    /// Gets the warnings every create, read, update and delete call reports before it completes.
+    /// </summary>
+    public List<ProviderWarning> WarningsToReport { get; } = new List<ProviderWarning>();
+
     public List<ProtocolTestObject> Deleted { get; } = new List<ProtocolTestObject>();
 
     public ProtocolTestObject Configured { get; private set; }
@@ -56,22 +61,26 @@ internal sealed class FakeProviderBackend :
 
     public Task<ProtocolTestObject> CreateAsync(ProtocolTestObject planned)
     {
+        ReportWarnings();
         return Complete(new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = planned.Name });
     }
 
     public Task<ProtocolTestObject> ReadAsync(ProtocolTestObject resource)
     {
+        ReportWarnings();
         return Complete(ResourceIsGone ? null : resource);
     }
 
     public Task<ProtocolTestObject> UpdateAsync(ProtocolTestObject prior, ProtocolTestObject planned)
     {
+        ReportWarnings();
         return Complete(new ProtocolTestObject { Id = prior.Id, Name = planned.Name });
     }
 
     public Task DeleteAsync(ProtocolTestObject resource)
     {
         Deleted.Add(resource);
+        ReportWarnings();
         return Complete();
     }
 
@@ -97,6 +106,14 @@ internal sealed class FakeProviderBackend :
     {
         Configured = config;
         return Complete();
+    }
+
+    private void ReportWarnings()
+    {
+        foreach (ProviderWarning warning in WarningsToReport)
+        {
+            ProviderWarnings.Add(warning.Summary, warning.Detail);
+        }
     }
 
     /// <summary>

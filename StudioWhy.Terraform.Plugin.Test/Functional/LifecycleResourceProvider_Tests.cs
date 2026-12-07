@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Testing;
 using StudioWhy.Terraform.Plugin.Testing.Json;
 
@@ -28,6 +29,10 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string KnownAfterApply = "(known after apply)";
     private const string ImportedId = "imported-id";
     private const string UnknownId = "does-not-exist";
+    private const string DeleteWarningSummary = "The uninstall reported a failure";
+    private const string DeleteWarningDetail = "The uninstall command failed, but the resource is gone.";
+    private const string WarningPrefix = "Warning:";
+    private const string ErrorPrefix = "Error:";
 
     private static string ResourceConfig(string name, int? size = null, string secret = null)
     {
@@ -77,6 +82,16 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         await terraform.ApplyAsync();
         JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
         return values.GetProperty("id").GetString();
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        // The store is shared by every test of the fixture, so a warning must not carry over to the next test.
+        if (Store is not null)
+        {
+            Store.DeleteWarning = null;
+        }
     }
 
     [Test]
@@ -204,6 +219,36 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         Assert.That(Store.Find(id), Is.Null);
         string stateList = await terraform.RunCommandAsync("state list");
         Assert.That(stateList.Trim(), Is.Empty);
+    }
+
+    [Test]
+    public async Task Destroy_WhenTheProviderReportsAWarning_ShowsItAndStillRemovesTheResource()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+        Store.DeleteWarning = new ProviderWarning(DeleteWarningSummary, DeleteWarningDetail);
+
+        string output = await terraform.RunCommandAsync("destroy -no-color -input=false -auto-approve=true");
+
+        Assert.That(output, Does.Contain(WarningPrefix + " " + DeleteWarningSummary));
+        Assert.That(output, Does.Contain(DeleteWarningDetail));
+        Assert.That(output, Does.Not.Contain(ErrorPrefix));
+        Assert.That(Store.Find(id), Is.Null);
+        string stateList = await terraform.RunCommandAsync("state list");
+        Assert.That(stateList.Trim(), Is.Empty);
+    }
+
+    [Test]
+    public async Task Destroy_WhenTheProviderReportsNoWarning_ShowsNoWarning()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        await ApplyAndReadIdAsync(terraform);
+
+        string output = await terraform.RunCommandAsync("destroy -no-color -input=false -auto-approve=true");
+
+        Assert.That(output, Does.Not.Contain(WarningPrefix));
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -37,7 +38,18 @@ internal interface IProviderProtocol
 /// <summary>
 /// What the tests look at in a response: the diagnostic details, the details of those that have error severity, and the states, decoded.
 /// </summary>
-internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IReadOnlyList<string> ErrorDiagnostics, IReadOnlyList<ProtocolTestObject> States);
+internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IReadOnlyList<string> ErrorDiagnostics, IReadOnlyList<ProtocolTestObject> States)
+{
+    /// <summary>
+    /// Gets the diagnostics that have warning severity, as a summary and a detail.
+    /// </summary>
+    public IReadOnlyList<ProtocolWarning> Warnings { get; init; } = Array.Empty<ProtocolWarning>();
+}
+
+/// <summary>
+/// One warning-severity diagnostic of a response.
+/// </summary>
+internal sealed record ProtocolWarning(string Summary, string Detail);
 
 /// <summary>
 /// What the tests look at in a provider schema: the names of the attributes and of each registered type.
