@@ -9,6 +9,9 @@
     <Authors>SamuelFisher</Authors>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="StudioWhy.Terraform.Plugin.Test" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
     <PackageReference Include="NUnit" Version="4.2.2" />
     <PackageReference Include="Nerdbank.GitVersioning">

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -40,7 +39,7 @@ public sealed class TerraformTestInstance : ITerraformTestInstance
 
         var p = Process.Start(startInfo);
 
-        var output = new StringBuilder();
+        ProcessOutputBuffer output = new();
         p.OutputDataReceived += (sender, e) => output.AppendLine(e.Data);
         p.ErrorDataReceived += (sender, e) => output.AppendLine(e.Data);
         p.BeginOutputReadLine();
