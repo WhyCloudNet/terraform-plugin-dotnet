@@ -1,4 +1,5 @@
-﻿using StudioWhy.Terraform.Plugin.Serialization;
+﻿using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin5;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider.Tfplugin5;
@@ -8,15 +9,18 @@ class ResourceProviderHost<T>
     private readonly IResourceProvider<T> _resourceProvider;
     private readonly IResourceUpgrader<T> _resourceUpgrader;
     private readonly IDynamicValueSerializer _serializer;
+    private readonly RequiresReplaceDetector<T> _requiresReplace;
 
     public ResourceProviderHost(
         IResourceProvider<T> resourceProvider,
         IResourceUpgrader<T> resourceUpgrader,
-        IDynamicValueSerializer serializer)
+        IDynamicValueSerializer serializer,
+        ITerraformAttributeResolver? attributeResolver = null)
     {
         _resourceProvider = resourceProvider;
         _resourceUpgrader = resourceUpgrader;
         _serializer = serializer;
+        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver());
     }
 
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
@@ -54,10 +58,18 @@ class ResourceProviderHost<T>
         var planned = await _resourceProvider.PlanAsync(prior, proposed);
         var plannedSerialized = SerializeDynamicValue(planned);
 
-        return new PlanResourceChange.Types.Response
+        PlanResourceChange.Types.Response response = new PlanResourceChange.Types.Response
         {
             PlannedState = plannedSerialized,
         };
+        foreach (string attributeName in _requiresReplace.GetAttributesToReplace(prior, planned))
+        {
+            AttributePath path = new AttributePath();
+            path.Steps.Add(new AttributePath.Types.Step { AttributeName = attributeName });
+            response.RequiresReplace.Add(path);
+        }
+
+        return response;
     }
 
     public async Task<ApplyResourceChange.Types.Response> ApplyResourceChange(ApplyResourceChange.Types.Request request)

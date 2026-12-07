@@ -29,19 +29,24 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string KnownAfterApply = "(known after apply)";
     private const string ImportedId = "imported-id";
     private const string UnknownId = "does-not-exist";
+    private const string FirstRegion = "eu-west";
+    private const string SecondRegion = "us-east";
+    private const string MustBeReplaced = "must be replaced";
+    private const string ForcesReplacement = "forces replacement";
     private const string DeleteWarningSummary = "The uninstall reported a failure";
     private const string DeleteWarningDetail = "The uninstall command failed, but the resource is gone.";
     private const string WarningPrefix = "Warning:";
     private const string ErrorPrefix = "Error:";
 
-    private static string ResourceConfig(string name, int? size = null, string secret = null)
+    private static string ResourceConfig(string name, int? size = null, string secret = null, string region = null)
     {
         string sizeLine = size is null ? string.Empty : $"  size = {size}\n";
         string secretLine = secret is null ? string.Empty : $"  secret = \"{secret}\"\n";
+        string regionLine = region is null ? string.Empty : $"  region = \"{region}\"\n";
         return $$"""
             resource "{{ResourceType}}" "test" {
               name = "{{name}}"
-            {{sizeLine}}{{secretLine}}}
+            {{sizeLine}}{{secretLine}}{{regionLine}}}
             """;
     }
 
@@ -249,6 +254,52 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         string output = await terraform.RunCommandAsync("destroy -no-color -input=false -auto-approve=true");
 
         Assert.That(output, Does.Not.Contain(WarningPrefix));
+    }
+
+    [Test]
+    public async Task Plan_AfterChangingARequiresReplaceAttribute_ShowsThatTheResourceMustBeReplaced()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, region: FirstRegion));
+        await terraform.ApplyAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, region: SecondRegion));
+
+        string output = await terraform.RunCommandAsync("plan -no-color -input=false");
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(output, Does.Contain(MustBeReplaced));
+        Assert.That(output, Does.Contain(ForcesReplacement));
+        Assert.That(plan.ResourceChanges.Single().Change.Actions, Is.EqualTo(new[] { Delete, Create }));
+    }
+
+    [Test]
+    public async Task Apply_AfterChangingARequiresReplaceAttribute_ReplacesTheResource()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, region: FirstRegion));
+        string firstId = await ApplyAndReadIdAsync(terraform);
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, region: SecondRegion));
+
+        string secondId = await ApplyAndReadIdAsync(terraform);
+
+        Assert.That(secondId, Is.Not.EqualTo(firstId));
+        Assert.That(Store.Find(firstId), Is.Null);
+        Assert.That(Store.Find(secondId).Region, Is.EqualTo(SecondRegion));
+    }
+
+    [Test]
+    public async Task Plan_AfterChangingOnlyAnAttributeThatDoesNotRequireAReplace_PlansAnUpdateInPlace()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, InitialSize, region: FirstRegion));
+        await terraform.ApplyAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, ChangedSize, region: FirstRegion));
+
+        string output = await terraform.RunCommandAsync("plan -no-color -input=false");
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(output, Does.Not.Contain(MustBeReplaced));
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(Update));
     }
 
     [Test]
