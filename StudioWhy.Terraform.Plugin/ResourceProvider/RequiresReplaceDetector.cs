@@ -1,6 +1,6 @@
 using System.Reflection;
-using System.Text.Json;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
@@ -12,9 +12,11 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 internal sealed class RequiresReplaceDetector<T>
 {
     private readonly List<KeyValuePair<string, PropertyInfo>> _attributes = new List<KeyValuePair<string, PropertyInfo>>();
+    private readonly WireValueComparer _comparer;
 
-    public RequiresReplaceDetector(ITerraformAttributeResolver attributeResolver)
+    public RequiresReplaceDetector(ITerraformAttributeResolver attributeResolver, IDynamicValueSerializer serializer)
     {
+        _comparer = new WireValueComparer(serializer);
         foreach (PropertyInfo property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (!attributeResolver.ShouldIgnore(property) && attributeResolver.IsRequiresReplace(property))
@@ -42,28 +44,12 @@ internal sealed class RequiresReplaceDetector<T>
         {
             object? priorValue = attribute.Value.GetValue(prior);
             object? plannedValue = attribute.Value.GetValue(planned);
-            if (!AreEqual(priorValue, plannedValue))
+            if (!_comparer.AreEqual(attribute.Value.PropertyType, priorValue, plannedValue))
             {
                 names.Add(attribute.Key);
             }
         }
 
         return names;
-    }
-
-    private static bool AreEqual(object? first, object? second)
-    {
-        if (first is null || second is null)
-        {
-            return first is null && second is null;
-        }
-
-        if (first is string || first.GetType().IsValueType)
-        {
-            return first.Equals(second);
-        }
-
-        // Lists, maps and nested objects are compared by their content, not by reference.
-        return JsonSerializer.Serialize(first) == JsonSerializer.Serialize(second);
     }
 }

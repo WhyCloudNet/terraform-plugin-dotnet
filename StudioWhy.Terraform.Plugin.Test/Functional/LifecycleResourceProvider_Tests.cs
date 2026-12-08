@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -31,6 +32,11 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string UnknownId = "does-not-exist";
     private const string FirstRegion = "eu-west";
     private const string SecondRegion = "us-east";
+    private const string TriggerKey = "env";
+    private const string SecondTriggerKey = "tier";
+    private const string FirstTriggerValue = "prod";
+    private const string SecondTriggerValue = "dev";
+    private const string NoChanges = "No changes.";
     private const string MustBeReplaced = "must be replaced";
     private const string ForcesReplacement = "forces replacement";
     private const string DeleteWarningSummary = "The uninstall reported a failure";
@@ -38,16 +44,24 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string WarningPrefix = "Warning:";
     private const string ErrorPrefix = "Error:";
 
-    private static string ResourceConfig(string name, int? size = null, string secret = null, string region = null)
+    private static string ResourceConfig(string name, int? size = null, string secret = null, string region = null, IReadOnlyDictionary<string, string> triggers = null)
     {
         string sizeLine = size is null ? string.Empty : $"  size = {size}\n";
         string secretLine = secret is null ? string.Empty : $"  secret = \"{secret}\"\n";
         string regionLine = region is null ? string.Empty : $"  region = \"{region}\"\n";
+        string triggersLine = triggers is null
+            ? string.Empty
+            : "  triggers = {\n" + string.Concat(triggers.Select(trigger => $"    {trigger.Key} = \"{trigger.Value}\"\n")) + "  }\n";
         return $$"""
             resource "{{ResourceType}}" "test" {
               name = "{{name}}"
-            {{sizeLine}}{{secretLine}}{{regionLine}}}
+            {{sizeLine}}{{secretLine}}{{regionLine}}{{triggersLine}}}
             """;
+    }
+
+    private static Dictionary<string, string> Triggers(string firstValue, string secondValue)
+    {
+        return new Dictionary<string, string> { { TriggerKey, firstValue }, { SecondTriggerKey, secondValue } };
     }
 
     private static string ImportedConfig(string name, int? size)
@@ -270,6 +284,64 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         Assert.That(output, Does.Contain(MustBeReplaced));
         Assert.That(output, Does.Contain(ForcesReplacement));
         Assert.That(plan.ResourceChanges.Single().Change.Actions, Is.EqualTo(new[] { Delete, Create }));
+    }
+
+    [Test]
+    public async Task Plan_ForAnUnchangedRequiresReplaceMapInsideAWrapper_ShowsNoChanges()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, FirstTriggerValue)));
+        await terraform.ApplyAsync();
+
+        string output = await terraform.RunCommandAsync("plan -no-color -input=false");
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(output, Does.Contain(NoChanges));
+        Assert.That(output, Does.Not.Contain(MustBeReplaced));
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(NoOp));
+    }
+
+    [Test]
+    public async Task Plan_AfterChangingAValueOfARequiresReplaceMapInsideAWrapper_ShowsThatTheResourceMustBeReplaced()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, FirstTriggerValue)));
+        await terraform.ApplyAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, SecondTriggerValue)));
+
+        string output = await terraform.RunCommandAsync("plan -no-color -input=false");
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(output, Does.Contain(MustBeReplaced));
+        Assert.That(plan.ResourceChanges.Single().Change.Actions, Is.EqualTo(new[] { Delete, Create }));
+    }
+
+    [Test]
+    public async Task Plan_AfterAddingAKeyToARequiresReplaceMapInsideAWrapper_ShowsThatTheResourceMustBeReplaced()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: new Dictionary<string, string> { { TriggerKey, FirstTriggerValue } }));
+        await terraform.ApplyAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, FirstTriggerValue)));
+
+        string output = await terraform.RunCommandAsync("plan -no-color -input=false");
+
+        Assert.That(output, Does.Contain(MustBeReplaced));
+    }
+
+    [Test]
+    public async Task Apply_AfterChangingAValueOfARequiresReplaceMapInsideAWrapper_ReplacesTheResource()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, FirstTriggerValue)));
+        string firstId = await ApplyAndReadIdAsync(terraform);
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName, triggers: Triggers(FirstTriggerValue, SecondTriggerValue)));
+
+        string secondId = await ApplyAndReadIdAsync(terraform);
+
+        Assert.That(secondId, Is.Not.EqualTo(firstId));
+        Assert.That(Store.Find(firstId), Is.Null);
+        Assert.That(Store.Find(secondId).Triggers.Value.Value[SecondTriggerKey], Is.EqualTo(SecondTriggerValue));
     }
 
     [Test]

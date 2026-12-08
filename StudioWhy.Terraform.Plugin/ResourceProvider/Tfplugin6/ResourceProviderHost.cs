@@ -20,7 +20,7 @@ class ResourceProviderHost<T>
         _resourceProvider = resourceProvider;
         _resourceUpgrader = resourceUpgrader;
         _serializer = serializer;
-        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver());
+        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver(), serializer);
     }
 
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)

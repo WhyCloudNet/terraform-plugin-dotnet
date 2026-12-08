@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.ComponentModel;
 using MessagePack;
 using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Serialization;
+using StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
 namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
@@ -36,6 +38,12 @@ public class LifecycleResource
     [RequiresReplace]
     [Description("An optional region. Changing it cannot be done in place, so Terraform replaces the resource.")]
     public string Region { get; set; }
+
+    [Key("triggers")]
+    [RequiresReplace]
+    [TerraformTypeOverride(typeof(Dictionary<string, string>), typeof(NullableWrappedValueFormatter<Dictionary<string, string>>))]
+    [Description("An optional map inside a wrapper, like Variable<T>. Changing its contents replaces the resource.")]
+    public WrappedValue<Dictionary<string, string>>? Triggers { get; set; }
 
     [Key("label")]
     [Computed(typeof(ComputedStringValueFormatter))]

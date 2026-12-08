@@ -22,6 +22,10 @@ internal class ResourceProviderHostRequiresReplace_Tests
     private const string FirstRegion = "eu-west";
     private const string SecondRegion = "us-east";
     private const string PlannedId = "planned-id";
+    private const string FirstKey = "env";
+    private const string SecondKey = "tier";
+    private const string FirstValue = "prod";
+    private const string SecondValue = "dev";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
     private const int FirstZone = 1;
@@ -38,6 +42,12 @@ internal class ResourceProviderHostRequiresReplace_Tests
     private static ReplaceTestObject Object(string region, int? size = null, int? zone = null)
     {
         return new ReplaceTestObject { Id = PlannedId, Region = region, Size = size, Zone = zone };
+    }
+
+    private static ReplaceTestObject ObjectWithLabels(string value)
+    {
+        Dictionary<string, string> labels = new() { { FirstKey, value }, { SecondKey, value } };
+        return new ReplaceTestObject { Id = PlannedId, Region = FirstRegion, Labels = new WrappedValue<Dictionary<string, string>>(labels) };
     }
 
     [Test]
@@ -80,6 +90,22 @@ internal class ResourceProviderHostRequiresReplace_Tests
         PlanResult result = await PlanAsync(null, Object(SecondRegion));
 
         Assert.That(result.RequiresReplace, Is.Empty);
+    }
+
+    [Test]
+    public async Task PlanResourceChange_WhenAWrappedMapHasTheSameContentAfterBeingDecodedAgain_SendsNoRequiresReplace()
+    {
+        PlanResult result = await PlanAsync(ObjectWithLabels(FirstValue), ObjectWithLabels(FirstValue));
+
+        Assert.That(result.RequiresReplace, Is.Empty);
+    }
+
+    [Test]
+    public async Task PlanResourceChange_WhenAValueOfAWrappedMapChanges_SendsItsPathInRequiresReplace()
+    {
+        PlanResult result = await PlanAsync(ObjectWithLabels(FirstValue), ObjectWithLabels(SecondValue));
+
+        Assert.That(result.RequiresReplace, Is.EqualTo(new[] { new[] { ReplaceTestObject.LabelsKey } }));
     }
 
     [Test]

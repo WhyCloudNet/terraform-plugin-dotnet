@@ -45,6 +45,7 @@ public class LifecycleStore
             Size = resource.Size,
             Secret = resource.Secret,
             Region = resource.Region,
+            Triggers = resource.Triggers,
             Label = resource.Label,
         };
     }
