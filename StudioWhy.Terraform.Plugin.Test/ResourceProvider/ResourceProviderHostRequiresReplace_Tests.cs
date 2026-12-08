@@ -27,6 +27,8 @@ internal class ResourceProviderHostRequiresReplace_Tests
     private const string FirstValue = "prod";
     private const string SecondValue = "dev";
     private const string FirstOpaqueText = "first";
+    private const string FirstZoneName = "zone-a";
+    private const string SecondZoneName = "zone-b";
     private const string SecondOpaqueText = "second";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
@@ -119,6 +121,17 @@ internal class ResourceProviderHostRequiresReplace_Tests
         PlanResult result = await PlanAsync(prior, proposed);
 
         Assert.That(result.RequiresReplace, Is.EqualTo(new[] { new[] { ReplaceTestObject.OpaqueKey } }));
+    }
+
+    [Test]
+    public async Task PlanResourceChange_WhenASetHasTheSameElementsInAnotherOrder_SendsNoRequiresReplace()
+    {
+        ReplaceTestObject prior = new() { Id = PlannedId, Region = FirstRegion, Zones = new HashSet<string> { FirstZoneName, SecondZoneName } };
+        ReplaceTestObject proposed = new() { Id = PlannedId, Region = FirstRegion, Zones = new HashSet<string> { SecondZoneName, FirstZoneName } };
+
+        PlanResult result = await PlanAsync(prior, proposed);
+
+        Assert.That(result.RequiresReplace, Is.Empty);
     }
 
     [Test]

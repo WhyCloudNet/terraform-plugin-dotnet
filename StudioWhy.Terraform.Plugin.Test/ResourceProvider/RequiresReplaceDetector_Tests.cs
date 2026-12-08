@@ -26,6 +26,9 @@ internal class RequiresReplaceDetector_Tests
     private const string SecondCidr = "10.1.0.0/16";
     private const string NetworkName = "main";
     private const string FirstOpaqueText = "first";
+    private const string FirstZoneName = "zone-a";
+    private const string SecondZoneName = "zone-b";
+    private const string ThirdZoneName = "zone-c";
     private const string SecondOpaqueText = "second";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
@@ -238,6 +241,72 @@ internal class RequiresReplaceDetector_Tests
         IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
 
         Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.NetworkKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetHasTheSameElementsInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName, ThirdZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { ThirdZoneName, FirstZoneName, SecondZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetHasADifferentElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { SecondZoneName, ThirdZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.ZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetGainsAnElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.ZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedSetHasTheSameElementsInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, SecondZoneName }) };
+        ReplaceTestObject planned = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { SecondZoneName, FirstZoneName }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedSetHasADifferentElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, SecondZoneName }) };
+        ReplaceTestObject planned = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, ThirdZoneName }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.WrappedZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAListHasTheSameItemsInAnotherOrder_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Tags = new[] { FirstTag, SecondTag } };
+        ReplaceTestObject planned = new() { Tags = new[] { SecondTag, FirstTag } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.TagsKey }));
     }
 
     [Test]

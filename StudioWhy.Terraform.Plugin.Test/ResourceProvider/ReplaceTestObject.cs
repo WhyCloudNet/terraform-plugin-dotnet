@@ -24,6 +24,8 @@ public class ReplaceTestObject
     public const string NamesKey = "names";
     public const string NetworkKey = "network";
     public const string OpaqueKey = "opaque";
+    public const string ZonesKey = "zones";
+    public const string WrappedZonesKey = "wrapped_zones";
 
     [Key(IdKey)]
     [Computed(typeof(ComputedStringValueFormatter))]
@@ -74,6 +76,17 @@ public class ReplaceTestObject
     [MessagePackFormatter(typeof(OpaqueValueFormatter))]
     [Description("A value whose type has only a property-level formatter. Changing it replaces the object.")]
     public OpaqueValue Opaque { get; set; }
+
+    [Key(ZonesKey)]
+    [RequiresReplace]
+    [Description("A plain set. Its elements compare in any order.")]
+    public HashSet<string> Zones { get; set; }
+
+    [Key(WrappedZonesKey)]
+    [RequiresReplace]
+    [TerraformTypeOverride(typeof(HashSet<string>), typeof(NullableWrappedValueFormatter<HashSet<string>>))]
+    [Description("A set inside a wrapper. The type override tells the schema it is a set, so its elements compare in any order.")]
+    public WrappedValue<HashSet<string>>? WrappedZones { get; set; }
 
     [IgnoreMember]
     [RequiresReplace]

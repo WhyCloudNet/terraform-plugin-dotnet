@@ -1,4 +1,5 @@
 ﻿using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
 using StudioWhy.Terraform.Plugin.Serialization;
 using Tfplugin6;
 
@@ -15,12 +16,13 @@ class ResourceProviderHost<T>
         IResourceProvider<T> resourceProvider,
         IResourceUpgrader<T> resourceUpgrader,
         IDynamicValueSerializer serializer,
-        ITerraformAttributeResolver? attributeResolver = null)
+        ITerraformAttributeResolver? attributeResolver = null,
+        ITerraformTypeBuilder? typeBuilder = null)
     {
         _resourceProvider = resourceProvider;
         _resourceUpgrader = resourceUpgrader;
         _serializer = serializer;
-        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver(), serializer);
+        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver(), serializer, typeBuilder);
     }
 
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
