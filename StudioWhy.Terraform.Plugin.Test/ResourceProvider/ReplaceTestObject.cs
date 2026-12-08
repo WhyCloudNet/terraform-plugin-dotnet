@@ -23,6 +23,7 @@ public class ReplaceTestObject
     public const string LabelsKey = "labels";
     public const string NamesKey = "names";
     public const string NetworkKey = "network";
+    public const string OpaqueKey = "opaque";
 
     [Key(IdKey)]
     [Computed(typeof(ComputedStringValueFormatter))]
@@ -67,6 +68,12 @@ public class ReplaceTestObject
     [RequiresReplace]
     [Description("A nested object inside a wrapper. Changing its contents replaces the object.")]
     public WrappedValue<ReplaceNetwork>? Network { get; set; }
+
+    [Key(OpaqueKey)]
+    [RequiresReplace]
+    [MessagePackFormatter(typeof(OpaqueValueFormatter))]
+    [Description("A value whose type has only a property-level formatter. Changing it replaces the object.")]
+    public OpaqueValue Opaque { get; set; }
 
     [IgnoreMember]
     [RequiresReplace]

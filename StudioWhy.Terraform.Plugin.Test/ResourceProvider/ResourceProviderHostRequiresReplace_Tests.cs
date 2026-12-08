@@ -26,6 +26,8 @@ internal class ResourceProviderHostRequiresReplace_Tests
     private const string SecondKey = "tier";
     private const string FirstValue = "prod";
     private const string SecondValue = "dev";
+    private const string FirstOpaqueText = "first";
+    private const string SecondOpaqueText = "second";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
     private const int FirstZone = 1;
@@ -106,6 +108,17 @@ internal class ResourceProviderHostRequiresReplace_Tests
         PlanResult result = await PlanAsync(ObjectWithLabels(FirstValue), ObjectWithLabels(SecondValue));
 
         Assert.That(result.RequiresReplace, Is.EqualTo(new[] { new[] { ReplaceTestObject.LabelsKey } }));
+    }
+
+    [Test]
+    public async Task PlanResourceChange_WhenATypeWithoutATypeLevelFormatterChanges_SendsItsPathInRequiresReplace()
+    {
+        ReplaceTestObject prior = new() { Id = PlannedId, Region = FirstRegion, Opaque = new OpaqueValue(FirstOpaqueText) };
+        ReplaceTestObject proposed = new() { Id = PlannedId, Region = FirstRegion, Opaque = new OpaqueValue(SecondOpaqueText) };
+
+        PlanResult result = await PlanAsync(prior, proposed);
+
+        Assert.That(result.RequiresReplace, Is.EqualTo(new[] { new[] { ReplaceTestObject.OpaqueKey } }));
     }
 
     [Test]

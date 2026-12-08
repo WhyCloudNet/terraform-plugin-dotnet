@@ -25,6 +25,8 @@ internal class RequiresReplaceDetector_Tests
     private const string FirstCidr = "10.0.0.0/16";
     private const string SecondCidr = "10.1.0.0/16";
     private const string NetworkName = "main";
+    private const string FirstOpaqueText = "first";
+    private const string SecondOpaqueText = "second";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
 
@@ -236,6 +238,28 @@ internal class RequiresReplaceDetector_Tests
         IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
 
         Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.NetworkKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenATypeWithoutATypeLevelFormatterHasAnEqualValue_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+        ReplaceTestObject planned = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenATypeWithoutATypeLevelFormatterChanges_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+        ReplaceTestObject planned = new() { Opaque = new OpaqueValue(SecondOpaqueText) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.OpaqueKey }));
     }
 
     [Test]

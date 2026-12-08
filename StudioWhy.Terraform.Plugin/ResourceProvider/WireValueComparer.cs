@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
 using MessagePack;
@@ -11,6 +12,8 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// serializer the host uses, so a wrapper such as <c>Variable&lt;T&gt;</c> compares as the value it wraps, and a map, list
 /// or nested object compares by its contents, never by reference. The entries of a map compare in any order.
 /// A list, and a set (which is a list on the wire), compare in order.
+/// A type that the serializer cannot write on its own, such as one that only has a property-level formatter, falls back to
+/// <see cref="object.Equals(object)"/>, so it never fails the plan.
 /// </summary>
 internal sealed class WireValueComparer
 {
@@ -18,6 +21,7 @@ internal sealed class WireValueComparer
         ?? throw new InvalidOperationException($"{nameof(IDynamicValueSerializer)} has no {nameof(IDynamicValueSerializer.SerializeMsgPack)} method.");
 
     private readonly IDynamicValueSerializer _serializer;
+    private readonly ConcurrentDictionary<Type, bool> _typesWithoutWireForm = new ConcurrentDictionary<Type, bool>();
 
     public WireValueComparer(IDynamicValueSerializer serializer)
     {
@@ -43,7 +47,21 @@ internal sealed class WireValueComparer
             return first.Equals(second);
         }
 
-        return Canonicalize(declaredType, first) == Canonicalize(declaredType, second);
+        if (_typesWithoutWireForm.ContainsKey(declaredType))
+        {
+            return first.Equals(second);
+        }
+
+        try
+        {
+            return Canonicalize(declaredType, first) == Canonicalize(declaredType, second);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException)
+        {
+            // No formatter can write this type on its own (for example, its formatter is set on the property only).
+            _typesWithoutWireForm.TryAdd(declaredType, true);
+            return first.Equals(second);
+        }
     }
 
     private static bool IsSimple(object value)
