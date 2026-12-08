@@ -16,6 +16,11 @@ public class LifecycleStore
     /// </summary>
     public ProviderWarning DeleteWarning { get; set; }
 
+    /// <summary>
+    /// Gets the plans that the provider has made, oldest first.
+    /// </summary>
+    public ConcurrentQueue<LifecyclePlanRecord> PlanRecords { get; } = new ConcurrentQueue<LifecyclePlanRecord>();
+
     public void Save(LifecycleResource resource)
     {
         _resources[resource.Id] = Copy(resource);
