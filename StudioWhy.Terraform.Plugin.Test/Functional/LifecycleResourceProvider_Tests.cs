@@ -37,6 +37,9 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string FirstTriggerValue = "prod";
     private const string SecondTriggerValue = "dev";
     private const string NoChanges = "No changes.";
+    private const string StateFileName = "terraform.tfstate";
+    private const string StoredResourceId = "stored-id";
+    private const int OlderSchemaVersion = 0;
     private const string MustBeReplaced = "must be replaced";
     private const string ForcesReplacement = "forces replacement";
     private const string DeleteWarningSummary = "The uninstall reported a failure";
@@ -62,6 +65,39 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private static Dictionary<string, string> Triggers(string firstValue, string secondValue)
     {
         return new Dictionary<string, string> { { TriggerKey, firstValue }, { SecondTriggerKey, secondValue } };
+    }
+
+    // State of an older schema version in which the computed label was never stored, so it is null.
+    private static string OlderStateWithANullComputedLabel()
+    {
+        return $$"""
+            {
+              "version": 4,
+              "terraform_version": "1.2.6",
+              "serial": 1,
+              "lineage": "7c851e05-d31f-41a1-a9d9-f5e49477864f",
+              "outputs": {},
+              "resources": [
+                {
+                  "mode": "managed",
+                  "type": "{{ResourceType}}",
+                  "name": "test",
+                  "provider": "provider[\"example.com/example/{{LifecycleProviderName}}\"]",
+                  "instances": [
+                    {
+                      "schema_version": {{OlderSchemaVersion}},
+                      "attributes": {
+                        "id": "{{StoredResourceId}}",
+                        "name": "{{InitialName}}",
+                        "label": null
+                      },
+                      "sensitive_attributes": []
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
     }
 
     private static string ImportedConfig(string name, int? size)
@@ -418,6 +454,52 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
 
         Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(Create));
+    }
+
+    [Test]
+    public async Task Plan_ForStateOfAnOlderSchemaVersionWithANullComputedValue_UpgradesItAndPlansNoChanges()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        Store.Save(new LifecycleResource { Id = StoredResourceId, Name = InitialName, Label = LifecycleResourceProvider.LabelFor(InitialName) });
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        await File.WriteAllTextAsync(Path.Combine(terraform.WorkDir, StateFileName), OlderStateWithANullComputedLabel());
+
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
+
+        Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo(NoOp));
+    }
+
+    [Test]
+    public async Task Apply_ForStateOfAnOlderSchemaVersionWithANullComputedValue_KeepsTheResourceAndTheValueTheProviderReads()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        Store.Save(new LifecycleResource { Id = StoredResourceId, Name = InitialName, Label = LifecycleResourceProvider.LabelFor(InitialName) });
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        await File.WriteAllTextAsync(Path.Combine(terraform.WorkDir, StateFileName), OlderStateWithANullComputedLabel());
+
+        await terraform.ApplyAsync();
+
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(StoredResourceId));
+        Assert.That(values.GetProperty("label").GetString(), Is.EqualTo(LifecycleResourceProvider.LabelFor(InitialName)));
+        Assert.That(Store.Find(StoredResourceId), Is.Not.Null);
+    }
+
+    [Test]
+    public async Task RefreshOnlyApply_WhenTheProviderReadsANullComputedValue_StoresItAsNull()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+        LifecycleResource stored = Store.Find(id);
+        stored.Label = null;
+        Store.Save(stored);
+
+        await terraform.RunCommandAsync("apply -refresh-only -auto-approve -no-color -input=false");
+
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(id));
+        Assert.That(values.GetProperty("label").ValueKind, Is.EqualTo(JsonValueKind.Null));
     }
 
     [Test]

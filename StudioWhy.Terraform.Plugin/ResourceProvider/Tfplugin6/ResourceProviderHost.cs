@@ -28,7 +28,10 @@ class ResourceProviderHost<T>
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
     {
         var upgraded = await _resourceUpgrader.UpgradeResourceStateAsync(request.Version, request.RawState.Json.Memory);
-        var upgradedSerialized = SerializeDynamicValue(upgraded);
+
+        // The upgraded state is stored as it is, so it has no unknown values: a computed value that is null stays null.
+        // Only a plan may hold unknown values; every other state a host returns goes through the same method.
+        DynamicValue upgradedSerialized = SerializeDynamicValueWithoutUnknowns(upgraded);
 
         return new UpgradeResourceState.Types.Response
         {
@@ -42,7 +45,9 @@ class ResourceProviderHost<T>
         var current = DeserializeDynamicValue(request.CurrentState);
 
         var read = await _resourceProvider.ReadAsync(current);
-        var readSerialized = read is null ? null : SerializeDynamicValue(read);
+
+        // A read state is stored as it is, so a computed value that is null stays null.
+        var readSerialized = read is null ? null : SerializeDynamicValueWithoutUnknowns(read);
 
         ReadResource.Types.Response response = new ReadResource.Types.Response
         {
@@ -90,13 +95,15 @@ class ResourceProviderHost<T>
         {
             // Create
             var created = await _resourceProvider.CreateAsync(planned);
-            response.NewState = SerializeDynamicValue(created);
+
+            // Every value must be known after an apply, so a computed value that is still null is stored as null.
+            response.NewState = SerializeDynamicValueWithoutUnknowns(created);
         }
         else
         {
             // Update
             var updated = await _resourceProvider.UpdateAsync(prior, planned);
-            response.NewState = SerializeDynamicValue(updated);
+            response.NewState = SerializeDynamicValueWithoutUnknowns(updated);
         }
 
         response.Diagnostics.AddRange(ToWarningDiagnostics(warnings));
@@ -111,7 +118,7 @@ class ResourceProviderHost<T>
         response.ImportedResources.AddRange(imported.Select(resource => new ImportResourceState.Types.ImportedResource
         {
             TypeName = request.TypeName,
-            State = SerializeDynamicValue(resource),
+            State = SerializeDynamicValueWithoutUnknowns(resource),
         }));
 
         return response;
@@ -140,6 +147,12 @@ class ResourceProviderHost<T>
         }
 
         throw new ArgumentException("Either MessagePack or Json must be non-empty.", nameof(value));
+    }
+
+    private DynamicValue SerializeDynamicValueWithoutUnknowns(T value)
+    {
+        byte[] state = UnknownValueRemover.ReplaceWithNull(_serializer.SerializeMsgPack(value));
+        return new DynamicValue { Msgpack = Google.Protobuf.ByteString.CopyFrom(state) };
     }
 
     private DynamicValue SerializeDynamicValue(T value)
