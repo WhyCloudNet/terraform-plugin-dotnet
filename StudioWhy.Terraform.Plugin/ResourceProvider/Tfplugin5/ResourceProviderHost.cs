@@ -28,7 +28,9 @@ class ResourceProviderHost<T>
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
     {
         var upgraded = await _resourceUpgrader.UpgradeResourceStateAsync(request.Version, request.RawState.Json.Memory);
-        var upgradedSerialized = SerializeDynamicValue(upgraded);
+
+        // The upgraded state is stored as it is, so it has no unknown values: a computed value that is null stays null.
+        DynamicValue upgradedSerialized = SerializeDynamicValueWithoutUnknowns(upgraded);
 
         return new UpgradeResourceState.Types.Response
         {
@@ -140,6 +142,12 @@ class ResourceProviderHost<T>
         }
 
         throw new ArgumentException("Either MessagePack or Json must be non-empty.", nameof(value));
+    }
+
+    private DynamicValue SerializeDynamicValueWithoutUnknowns(T value)
+    {
+        byte[] state = UnknownValueRemover.ReplaceWithNull(_serializer.SerializeMsgPack(value));
+        return new DynamicValue { Msgpack = Google.Protobuf.ByteString.CopyFrom(state) };
     }
 
     private DynamicValue SerializeDynamicValue(T value)
