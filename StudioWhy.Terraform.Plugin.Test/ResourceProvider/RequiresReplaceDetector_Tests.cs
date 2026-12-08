@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
 using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
@@ -17,6 +18,18 @@ internal class RequiresReplaceDetector_Tests
     private const string SecondTag = "green";
     private const int FirstZone = 1;
     private const int SecondZone = 2;
+    private const string FirstKey = "env";
+    private const string SecondKey = "tier";
+    private const string FirstValue = "prod";
+    private const string SecondValue = "dev";
+    private const string FirstCidr = "10.0.0.0/16";
+    private const string SecondCidr = "10.1.0.0/16";
+    private const string NetworkName = "main";
+    private const string FirstOpaqueText = "first";
+    private const string FirstZoneName = "zone-a";
+    private const string SecondZoneName = "zone-b";
+    private const string ThirdZoneName = "zone-c";
+    private const string SecondOpaqueText = "second";
     private const int FirstSize = 10;
     private const int SecondSize = 20;
 
@@ -27,10 +40,31 @@ internal class RequiresReplaceDetector_Tests
         return new ReplaceTestObject { Region = region, Tags = tags, Zone = zone, Size = size };
     }
 
+    private static Dictionary<string, string> Map(params string[] keysAndValues)
+    {
+        Dictionary<string, string> map = new();
+        for (int index = 0; index < keysAndValues.Length; index += 2)
+        {
+            map.Add(keysAndValues[index], keysAndValues[index + 1]);
+        }
+
+        return map;
+    }
+
+    private static WrappedValue<Dictionary<string, string>> Wrap(Dictionary<string, string> map)
+    {
+        return new WrappedValue<Dictionary<string, string>>(map);
+    }
+
+    private static ReplaceNetwork Network(string cidr)
+    {
+        return new ReplaceNetwork { Name = NetworkName, Cidr = cidr };
+    }
+
     [SetUp]
     public void SetUp()
     {
-        _detector = new RequiresReplaceDetector<ReplaceTestObject>(new TerraformAttributeResolver());
+        _detector = new RequiresReplaceDetector<ReplaceTestObject>(new TerraformAttributeResolver(), new DefaultDynamicValueSerializer());
     }
 
     [Test]
@@ -65,6 +99,258 @@ internal class RequiresReplaceDetector_Tests
             Object(SecondRegion, new[] { SecondTag }, SecondZone));
 
         Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.RegionKey, ReplaceTestObject.TagsKey, ReplaceTestObject.ZoneKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapHasTheSameContentInANewInstance_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue, SecondKey, SecondValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(FirstKey, FirstValue, SecondKey, SecondValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapHasTheSameEntriesInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue, SecondKey, SecondValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(SecondKey, SecondValue, FirstKey, FirstValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapGainsAKey_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(FirstKey, FirstValue, SecondKey, SecondValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapLosesAKey_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue, SecondKey, SecondValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(FirstKey, FirstValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapChangesAValue_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(FirstKey, SecondValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapChangesAKeyAndKeepsItsValue_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map(FirstKey, FirstValue)) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map(SecondKey, FirstValue)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedMapIsSetOrCleared_ReturnsItsKey()
+    {
+        ReplaceTestObject withMap = new() { Labels = Wrap(Map(FirstKey, FirstValue)) };
+        ReplaceTestObject withoutMap = new();
+
+        Assert.That(_detector.GetAttributesToReplace(withoutMap, withMap), Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+        Assert.That(_detector.GetAttributesToReplace(withMap, withoutMap), Is.EqualTo(new[] { ReplaceTestObject.LabelsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenTwoWrappedMapsAreEmpty_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Labels = Wrap(Map()) };
+        ReplaceTestObject planned = new() { Labels = Wrap(Map()) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedListHasTheSameContentInANewInstance_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Names = new WrappedValue<string[]>(new[] { FirstTag, SecondTag }) };
+        ReplaceTestObject planned = new() { Names = new WrappedValue<string[]>(new[] { FirstTag, SecondTag }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedListChangesAnItem_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Names = new WrappedValue<string[]>(new[] { FirstTag, SecondTag }) };
+        ReplaceTestObject planned = new() { Names = new WrappedValue<string[]>(new[] { FirstTag, FirstTag }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.NamesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedListIsReordered_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Names = new WrappedValue<string[]>(new[] { FirstTag, SecondTag }) };
+        ReplaceTestObject planned = new() { Names = new WrappedValue<string[]>(new[] { SecondTag, FirstTag }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.NamesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedNestedObjectHasTheSameContentInANewInstance_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Network = new WrappedValue<ReplaceNetwork>(Network(FirstCidr)) };
+        ReplaceTestObject planned = new() { Network = new WrappedValue<ReplaceNetwork>(Network(FirstCidr)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedNestedObjectChangesAField_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Network = new WrappedValue<ReplaceNetwork>(Network(FirstCidr)) };
+        ReplaceTestObject planned = new() { Network = new WrappedValue<ReplaceNetwork>(Network(SecondCidr)) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.NetworkKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetHasTheSameElementsInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName, ThirdZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { ThirdZoneName, FirstZoneName, SecondZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetHasADifferentElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { SecondZoneName, ThirdZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.ZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenASetGainsAnElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Zones = new HashSet<string> { FirstZoneName } };
+        ReplaceTestObject planned = new() { Zones = new HashSet<string> { FirstZoneName, SecondZoneName } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.ZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedSetHasTheSameElementsInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, SecondZoneName }) };
+        ReplaceTestObject planned = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { SecondZoneName, FirstZoneName }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAWrappedSetHasADifferentElement_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, SecondZoneName }) };
+        ReplaceTestObject planned = new() { WrappedZones = new WrappedValue<HashSet<string>>(new HashSet<string> { FirstZoneName, ThirdZoneName }) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.WrappedZonesKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAListHasTheSameItemsInAnotherOrder_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Tags = new[] { FirstTag, SecondTag } };
+        ReplaceTestObject planned = new() { Tags = new[] { SecondTag, FirstTag } };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.TagsKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenATypeWithoutATypeLevelFormatterHasAnEqualValue_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+        ReplaceTestObject planned = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenATypeWithoutATypeLevelFormatterChanges_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Opaque = new OpaqueValue(FirstOpaqueText) };
+        ReplaceTestObject planned = new() { Opaque = new OpaqueValue(SecondOpaqueText) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.OpaqueKey }));
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAPlainMapHasTheSameEntriesInAnotherOrder_ReturnsNothing()
+    {
+        ReplaceTestObject prior = new() { Metadata = Map(FirstKey, FirstValue, SecondKey, SecondValue) };
+        ReplaceTestObject planned = new() { Metadata = Map(SecondKey, SecondValue, FirstKey, FirstValue) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.Empty);
+    }
+
+    [Test]
+    public void GetAttributesToReplace_WhenAPlainMapChangesAValue_ReturnsItsKey()
+    {
+        ReplaceTestObject prior = new() { Metadata = Map(FirstKey, FirstValue) };
+        ReplaceTestObject planned = new() { Metadata = Map(FirstKey, SecondValue) };
+
+        IReadOnlyList<string> names = _detector.GetAttributesToReplace(prior, planned);
+
+        Assert.That(names, Is.EqualTo(new[] { ReplaceTestObject.MetadataKey }));
     }
 
     [Test]

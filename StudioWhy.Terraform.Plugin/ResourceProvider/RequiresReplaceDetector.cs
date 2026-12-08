@@ -1,6 +1,7 @@
 using System.Reflection;
-using System.Text.Json;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
+using StudioWhy.Terraform.Plugin.Schemas.Types;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
@@ -11,15 +12,25 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// <typeparam name="T">The resource type.</typeparam>
 internal sealed class RequiresReplaceDetector<T>
 {
-    private readonly List<KeyValuePair<string, PropertyInfo>> _attributes = new List<KeyValuePair<string, PropertyInfo>>();
+    private readonly List<ReplaceAttribute> _attributes = new List<ReplaceAttribute>();
+    private readonly WireValueComparer _comparer;
 
-    public RequiresReplaceDetector(ITerraformAttributeResolver attributeResolver)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="RequiresReplaceDetector{T}"/> class.
+    /// </summary>
+    /// <param name="attributeResolver">Finds the marked attributes and their keys.</param>
+    /// <param name="serializer">Writes the values the way the host does.</param>
+    /// <param name="typeBuilder">Gives the Terraform type of each attribute, which tells a set from a list. Null uses the default builder.</param>
+    public RequiresReplaceDetector(ITerraformAttributeResolver attributeResolver, IDynamicValueSerializer serializer, ITerraformTypeBuilder? typeBuilder = null)
     {
+        ITerraformTypeBuilder schemaTypes = typeBuilder ?? new StudioWhy.Terraform.Plugin.Schemas.Types.Tfplugin6.TerraformTypeBuilder();
+        _comparer = new WireValueComparer(serializer);
         foreach (PropertyInfo property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (!attributeResolver.ShouldIgnore(property) && attributeResolver.IsRequiresReplace(property))
             {
-                _attributes.Add(new KeyValuePair<string, PropertyInfo>(attributeResolver.GetKey(property), property));
+                TerraformType? terraformType = TerraformTypeOf(schemaTypes, attributeResolver, property);
+                _attributes.Add(new ReplaceAttribute(attributeResolver.GetKey(property), property, terraformType));
             }
         }
     }
@@ -38,11 +49,11 @@ internal sealed class RequiresReplaceDetector<T>
             return names;
         }
 
-        foreach (KeyValuePair<string, PropertyInfo> attribute in _attributes)
+        foreach (ReplaceAttribute attribute in _attributes)
         {
-            object? priorValue = attribute.Value.GetValue(prior);
-            object? plannedValue = attribute.Value.GetValue(planned);
-            if (!AreEqual(priorValue, plannedValue))
+            object? priorValue = attribute.Property.GetValue(prior);
+            object? plannedValue = attribute.Property.GetValue(planned);
+            if (!_comparer.AreEqual(attribute.Property.PropertyType, attribute.TerraformType, priorValue, plannedValue))
             {
                 names.Add(attribute.Key);
             }
@@ -51,19 +62,19 @@ internal sealed class RequiresReplaceDetector<T>
         return names;
     }
 
-    private static bool AreEqual(object? first, object? second)
+    private static TerraformType? TerraformTypeOf(ITerraformTypeBuilder typeBuilder, ITerraformAttributeResolver attributeResolver, PropertyInfo property)
     {
-        if (first is null || second is null)
+        try
         {
-            return first is null && second is null;
+            // The same type the schema builder sends to Terraform for this attribute.
+            return typeBuilder.GetTerraformType(attributeResolver.GetTerraformTypeOverride(property) ?? property.PropertyType);
         }
-
-        if (first is string || first.GetType().IsValueType)
+        catch (InvalidOperationException)
         {
-            return first.Equals(second);
+            // The type has no Terraform type of its own; its arrays then compare in order.
+            return null;
         }
-
-        // Lists, maps and nested objects are compared by their content, not by reference.
-        return JsonSerializer.Serialize(first) == JsonSerializer.Serialize(second);
     }
+
+    private sealed record ReplaceAttribute(string Key, PropertyInfo Property, TerraformType? TerraformType);
 }
