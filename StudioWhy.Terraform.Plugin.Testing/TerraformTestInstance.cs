@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -29,7 +28,7 @@ public sealed class TerraformTestInstance : ITerraformTestInstance
     {
         timeout ??= DefaultCommandTimeout;
 
-        var startInfo = new ProcessStartInfo(_terraformBin, command)
+        ProcessStartInfo startInfo = new(_terraformBin, command)
         {
             WorkingDirectory = WorkDir,
             RedirectStandardOutput = true,
@@ -38,11 +37,14 @@ public sealed class TerraformTestInstance : ITerraformTestInstance
 
         startInfo.EnvironmentVariables.Add("TF_REATTACH_PROVIDERS", $@"{{""example.com/example/{_providerName}"":{{""Protocol"":""grpc"",""ProtocolVersion"":6,""Pid"":{Environment.ProcessId},""Test"":true,""Addr"":{{""Network"":""tcp"",""String"":""127.0.0.1:{_port}""}}}}}}");
 
-        var p = Process.Start(startInfo);
+        Process p = Process.Start(startInfo);
 
-        var output = new StringBuilder();
-        p.OutputDataReceived += (sender, e) => output.AppendLine(e.Data);
-        p.ErrorDataReceived += (sender, e) => output.AppendLine(e.Data);
+        // Standard output and standard error arrive on different threads, so both write through one synchronized writer.
+        // The inner writer is read only after WaitForExitAsync returns, which also waits for both streams to reach EOF.
+        StringWriter output = new();
+        TextWriter synchronizedOutput = TextWriter.Synchronized(output);
+        p.OutputDataReceived += (sender, e) => synchronizedOutput.WriteLine(e.Data);
+        p.ErrorDataReceived += (sender, e) => synchronizedOutput.WriteLine(e.Data);
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
 
