@@ -46,6 +46,9 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     private const string DeleteWarningDetail = "The uninstall command failed, but the resource is gone.";
     private const string WarningPrefix = "Warning:";
     private const string ErrorPrefix = "Error:";
+    private const string CustomLabel = "custom-label";
+    private const string PlainName = "plain";
+    private const string DependentName = "dependent";
 
     private static string ResourceConfig(string name, int? size = null, string secret = null, string region = null, IReadOnlyDictionary<string, string> triggers = null)
     {
@@ -108,6 +111,21 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
               name = "{{name}}"
             {{sizeLine}}}
             """;
+    }
+
+    private static string LabelledResourceConfig(string name, string labelExpression, string resourceName = "test")
+    {
+        return $$"""
+            resource "{{ResourceType}}" "{{resourceName}}" {
+              name = "{{name}}"
+              label = {{labelExpression}}
+            }
+            """;
+    }
+
+    private LifecyclePlanRecord LastPlanOf(string name)
+    {
+        return Store.PlanRecords.Last(record => record.Name == name);
     }
 
     private static Task WriteConfigAsync(ITerraformTestInstance terraform, string content)
@@ -190,6 +208,49 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
 
         Assert.That(values.GetProperty("label").GetString(), Is.EqualTo(LifecycleResourceProvider.LabelFor(InitialName)));
+    }
+
+    [Test]
+    public async Task Plan_ForALabelLeftUnsetWhoseStateHasAValue_GivesTheProviderANullLabelInTheConfig()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(PlainName));
+        await terraform.ApplyAsync();
+
+        await terraform.PlanWithOutputAsync();
+
+        LifecyclePlanRecord plan = LastPlanOf(PlainName);
+        Assert.That(plan.PriorLabel, Is.EqualTo(LifecycleResourceProvider.LabelFor(PlainName)));
+        Assert.That(plan.ProposedLabel, Is.EqualTo(LifecycleResourceProvider.LabelFor(PlainName)));
+        Assert.That(plan.ConfigLabel, Is.Null);
+        Assert.That(plan.ConfigLabelState, Is.EqualTo(ConfigValueState.Null));
+    }
+
+    [Test]
+    public async Task Plan_ForALabelSetInTheConfig_GivesTheProviderAKnownLabelInTheConfig()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, LabelledResourceConfig(PlainName, $"\"{CustomLabel}\""));
+
+        await terraform.PlanWithOutputAsync();
+
+        LifecyclePlanRecord plan = LastPlanOf(PlainName);
+        Assert.That(plan.ConfigLabel, Is.EqualTo(CustomLabel));
+        Assert.That(plan.ConfigLabelState, Is.EqualTo(ConfigValueState.Known));
+    }
+
+    [Test]
+    public async Task Plan_ForALabelSetToAValueThatIsKnownAfterApply_GivesTheProviderAnUnknownLabelInTheConfig()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(PlainName) + "\n" + LabelledResourceConfig(DependentName, $"{ResourceAddress}.label", "dependent"));
+
+        await terraform.PlanWithOutputAsync();
+
+        LifecyclePlanRecord plan = LastPlanOf(DependentName);
+        Assert.That(plan.ConfigLabel, Is.Null);
+        Assert.That(plan.ConfigLabelState, Is.EqualTo(ConfigValueState.Unknown));
+        Assert.That(LastPlanOf(PlainName).ConfigLabelState, Is.EqualTo(ConfigValueState.Null));
     }
 
     [Test]

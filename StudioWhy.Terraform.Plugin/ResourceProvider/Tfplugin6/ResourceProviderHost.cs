@@ -11,6 +11,7 @@ class ResourceProviderHost<T>
     private readonly IResourceUpgrader<T> _resourceUpgrader;
     private readonly IDynamicValueSerializer _serializer;
     private readonly RequiresReplaceDetector<T> _requiresReplace;
+    private readonly ITerraformAttributeResolver _attributeResolver;
 
     public ResourceProviderHost(
         IResourceProvider<T> resourceProvider,
@@ -22,7 +23,8 @@ class ResourceProviderHost<T>
         _resourceProvider = resourceProvider;
         _resourceUpgrader = resourceUpgrader;
         _serializer = serializer;
-        _requiresReplace = new RequiresReplaceDetector<T>(attributeResolver ?? new TerraformAttributeResolver(), serializer, typeBuilder);
+        _attributeResolver = attributeResolver ?? new TerraformAttributeResolver();
+        _requiresReplace = new RequiresReplaceDetector<T>(_attributeResolver, serializer, typeBuilder);
     }
 
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
@@ -62,7 +64,13 @@ class ResourceProviderHost<T>
         var prior = DeserializeDynamicValue(request.PriorState);
         var proposed = DeserializeDynamicValue(request.ProposedNewState);
 
-        var planned = await _resourceProvider.PlanAsync(prior, proposed);
+        PlanContext<T> context = PlanContextFactory.Create<T>(
+            request.Config?.Msgpack.Memory ?? ReadOnlyMemory<byte>.Empty,
+            request.Config?.Json.Memory ?? ReadOnlyMemory<byte>.Empty,
+            _serializer,
+            _attributeResolver);
+
+        var planned = await _resourceProvider.PlanAsync(prior, proposed, context);
         var plannedSerialized = SerializeDynamicValue(planned);
 
         PlanResourceChange.Types.Response response = new PlanResourceChange.Types.Response

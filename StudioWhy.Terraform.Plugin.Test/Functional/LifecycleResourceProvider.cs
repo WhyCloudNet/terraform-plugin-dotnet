@@ -33,10 +33,24 @@ public class LifecycleResourceProvider : IResourceProvider<LifecycleResource>
         return Task.FromResult(proposed);
     }
 
+    public Task<LifecycleResource> PlanAsync(LifecycleResource prior, LifecycleResource proposed, PlanContext<LifecycleResource> context)
+    {
+        ConfigValueState labelState = context.GetConfigValueState(resource => resource.Label);
+        _store.PlanRecords.Enqueue(new LifecyclePlanRecord(proposed.Name, prior?.Label, proposed.Label, context.Config.Label, labelState));
+
+        if (labelState == ConfigValueState.Known)
+        {
+            // The user chose the label, so the plan keeps it.
+            return Task.FromResult(proposed);
+        }
+
+        return PlanAsync(prior, proposed);
+    }
+
     public Task<LifecycleResource> CreateAsync(LifecycleResource planned)
     {
         planned.Id = Guid.NewGuid().ToString();
-        planned.Label = LabelFor(planned.Name);
+        planned.Label ??= LabelFor(planned.Name);
         _store.Save(planned);
         return Task.FromResult(planned);
     }
@@ -49,7 +63,7 @@ public class LifecycleResourceProvider : IResourceProvider<LifecycleResource>
     public Task<LifecycleResource> UpdateAsync(LifecycleResource prior, LifecycleResource planned)
     {
         planned.Id = prior.Id;
-        planned.Label = LabelFor(planned.Name);
+        planned.Label ??= LabelFor(planned.Name);
         _store.Save(planned);
         return Task.FromResult(planned);
     }
