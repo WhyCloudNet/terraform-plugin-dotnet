@@ -48,9 +48,9 @@ internal static class UnknownValueRemover
         switch (reader.NextMessagePackType)
         {
             case MessagePackType.Extension:
-                ExtensionHeader header = reader.ReadExtensionFormatHeader();
-                reader.Skip();
-                return header.TypeCode == UnknownExtensionTypeCode;
+                // Read the whole extension, header and payload, so that a longer payload is not read as MessagePack values.
+                ExtensionResult extension = reader.ReadExtensionFormat();
+                return extension.TypeCode == UnknownExtensionTypeCode;
 
             case MessagePackType.Map:
                 int mapLength = reader.ReadMapHeader();

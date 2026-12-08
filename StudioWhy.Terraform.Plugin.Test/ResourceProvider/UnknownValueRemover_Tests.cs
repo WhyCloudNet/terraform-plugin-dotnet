@@ -17,6 +17,8 @@ internal class UnknownValueRemover_Tests
     private const string ThirdKey = "nested";
     private const string Text = "value";
     private const int Number = 7;
+    private const byte PayloadByte = 0xc1;
+    private const int LongPayloadLength = 9;
 
     private delegate void WriteState(ref MessagePackWriter writer);
 
@@ -109,6 +111,44 @@ internal class UnknownValueRemover_Tests
     }
 
     [Test]
+    public void ContainsUnknown_WithALongerOtherExtensionBeforeAnUnknownValue_ReturnsTrue()
+    {
+        byte[] state = WriteLongerExtensionThenUnknown();
+
+        Assert.That(UnknownValueRemover.ContainsUnknown(state), Is.True);
+    }
+
+    [Test]
+    public void ContainsUnknown_WithOnlyALongerOtherExtension_ReturnsFalse()
+    {
+        byte[] state = Write((ref MessagePackWriter writer) =>
+        {
+            writer.WriteArrayHeader(2);
+            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
+            writer.Write(Text);
+        });
+
+        Assert.That(UnknownValueRemover.ContainsUnknown(state), Is.False);
+    }
+
+    [Test]
+    public void ReplaceWithNull_WithALongerOtherExtensionBeforeAnUnknownValue_KeepsTheExtensionAndWritesNullForTheUnknown()
+    {
+        byte[] state = WriteLongerExtensionThenUnknown();
+
+        byte[] result = UnknownValueRemover.ReplaceWithNull(state);
+
+        Assert.That(result, Is.EqualTo(Write((ref MessagePackWriter writer) =>
+        {
+            writer.WriteMapHeader(2);
+            writer.Write(FirstKey);
+            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
+            writer.Write(SecondKey);
+            writer.WriteNil();
+        })));
+    }
+
+    [Test]
     public void ContainsUnknown_WithAnUnknownValueInsideAList_ReturnsTrue()
     {
         byte[] state = Write((ref MessagePackWriter writer) =>
@@ -118,6 +158,26 @@ internal class UnknownValueRemover_Tests
         });
 
         Assert.That(UnknownValueRemover.ContainsUnknown(state), Is.True);
+    }
+
+    // The payload bytes are not valid MessagePack values on their own (0xc1 is never used), so reading them as values fails.
+    private static byte[] LongPayload()
+    {
+        byte[] payload = new byte[LongPayloadLength];
+        Array.Fill(payload, PayloadByte);
+        return payload;
+    }
+
+    private static byte[] WriteLongerExtensionThenUnknown()
+    {
+        return Write((ref MessagePackWriter writer) =>
+        {
+            writer.WriteMapHeader(2);
+            writer.Write(FirstKey);
+            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
+            writer.Write(SecondKey);
+            WriteUnknown(ref writer);
+        });
     }
 
     private static void WriteUnknown(ref MessagePackWriter writer)

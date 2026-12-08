@@ -486,6 +486,23 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
     }
 
     [Test]
+    public async Task RefreshOnlyApply_WhenTheProviderReadsANullComputedValue_StoresItAsNull()
+    {
+        using ITerraformTestInstance terraform = await CreateTerraformAsync();
+        await WriteConfigAsync(terraform, ResourceConfig(InitialName));
+        string id = await ApplyAndReadIdAsync(terraform);
+        LifecycleResource stored = Store.Find(id);
+        stored.Label = null;
+        Store.Save(stored);
+
+        await terraform.RunCommandAsync("apply -refresh-only -auto-approve -no-color -input=false");
+
+        JsonElement values = await ReadStateValuesAsync(terraform, ResourceAddress);
+        Assert.That(values.GetProperty("id").GetString(), Is.EqualTo(id));
+        Assert.That(values.GetProperty("label").ValueKind, Is.EqualTo(JsonValueKind.Null));
+    }
+
+    [Test]
     public async Task Import_ForAnExistingResource_FillsTheStateSoThatThePlanHasNoChanges()
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
