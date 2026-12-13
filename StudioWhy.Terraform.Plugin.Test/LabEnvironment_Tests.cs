@@ -14,14 +14,14 @@ internal class LabEnvironment_Tests
     private const string UserValue = "labuser";
     private const string KeyValue = "not-a-real-key";
 
-    private static readonly string[] AllNames = new string[]
-    {
+    private static readonly string[] AllNames =
+    [
         LabEnvironment.Host,
         LabEnvironment.Port,
         LabEnvironment.User,
         LabEnvironment.Key,
         LabEnvironment.Required,
-    };
+    ];
 
     private Dictionary<string, string> _original;
 

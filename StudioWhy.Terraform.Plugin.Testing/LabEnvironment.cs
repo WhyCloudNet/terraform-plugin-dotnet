@@ -39,7 +39,13 @@ public static class LabEnvironment
     private const string SkipMessage = "{0} is not set, so the lab SSH tests are skipped.";
     private const string FailMessage = "{0} is not set, but {1}={2} requires the lab SSH tests to run.";
 
-    private static readonly string[] AllVariables = new string[] { Host, Port, User, Key };
+    private static readonly string[] AllVariables =
+    [
+        Host,
+        Port,
+        User,
+        Key,
+    ];
 
     /// <summary>
     /// Skips the calling test or fixture with a message when any lab variable is unset or empty, or fails it when
