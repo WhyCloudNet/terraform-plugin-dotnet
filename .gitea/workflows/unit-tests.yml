@@ -26,8 +26,10 @@ jobs:
           fetch-depth: 0
           token: ${{ gitea.token }}
 
-      - name: Set up .NET 9
+      - name: Set up .NET 11
         uses: act/common/dotnet/dotnet-install@master
+        with:
+          channel: "11.0"
 
       - name: Build
         run: dotnet build StudioWhy.Terraform.Plugin.slnx --nologo
@@ -59,8 +61,10 @@ jobs:
           fetch-depth: 0
           token: ${{ gitea.token }}
 
-      - name: Set up .NET 9
+      - name: Set up .NET 11
         uses: act/common/dotnet/dotnet-install@master
+        with:
+          channel: "11.0"
 
       - name: Set up ${{ matrix.tool }} ${{ matrix.version }}
         id: tool
