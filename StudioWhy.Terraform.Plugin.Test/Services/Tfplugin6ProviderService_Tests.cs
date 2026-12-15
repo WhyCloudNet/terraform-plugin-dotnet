@@ -17,6 +17,14 @@ internal class Tfplugin6ProviderService_Tests
     private const string UnsupportedCallFunction = "The CallFunction RPC is not supported by this provider.";
     private const string UnsupportedGetFunctions = "The GetFunctions RPC is not supported by this provider.";
     private const string UnsupportedMoveResourceState = "The MoveResourceState RPC is not supported by this provider.";
+    private const string UnsupportedValidateStateStoreConfig = "The ValidateStateStoreConfig RPC is not supported by this provider.";
+    private const string UnsupportedConfigureStateStore = "The ConfigureStateStore RPC is not supported by this provider.";
+    private const string UnsupportedReadStateBytes = "The ReadStateBytes RPC is not supported by this provider.";
+    private const string UnsupportedWriteStateBytes = "The WriteStateBytes RPC is not supported by this provider.";
+    private const string UnsupportedLockState = "The LockState RPC is not supported by this provider.";
+    private const string UnsupportedUnlockState = "The UnlockState RPC is not supported by this provider.";
+    private const string UnsupportedGetStates = "The GetStates RPC is not supported by this provider.";
+    private const string UnsupportedDeleteState = "The DeleteState RPC is not supported by this provider.";
 
     private Tfplugin6Protocol _protocol;
 
@@ -68,14 +76,14 @@ internal class Tfplugin6ProviderService_Tests
         Assert.That(response.TargetState, Is.Null);
     }
 
-    [TestCase("ValidateStateStoreConfig", "The ValidateStateStoreConfig RPC is not supported by this provider.")]
-    [TestCase("ConfigureStateStore", "The ConfigureStateStore RPC is not supported by this provider.")]
-    [TestCase("ReadStateBytes", "The ReadStateBytes RPC is not supported by this provider.")]
-    [TestCase("WriteStateBytes", "The WriteStateBytes RPC is not supported by this provider.")]
-    [TestCase("LockState", "The LockState RPC is not supported by this provider.")]
-    [TestCase("UnlockState", "The UnlockState RPC is not supported by this provider.")]
-    [TestCase("GetStates", "The GetStates RPC is not supported by this provider.")]
-    [TestCase("DeleteState", "The DeleteState RPC is not supported by this provider.")]
+    [TestCase("ValidateStateStoreConfig", UnsupportedValidateStateStoreConfig)]
+    [TestCase("ConfigureStateStore", UnsupportedConfigureStateStore)]
+    [TestCase("ReadStateBytes", UnsupportedReadStateBytes)]
+    [TestCase("WriteStateBytes", UnsupportedWriteStateBytes)]
+    [TestCase("LockState", UnsupportedLockState)]
+    [TestCase("UnlockState", UnsupportedUnlockState)]
+    [TestCase("GetStates", UnsupportedGetStates)]
+    [TestCase("DeleteState", UnsupportedDeleteState)]
     public void StateStoreRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
     {
         RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
