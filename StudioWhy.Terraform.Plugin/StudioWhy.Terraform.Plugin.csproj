@@ -12,12 +12,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <None Remove="Protos\tfplugin5.5.proto" />
-    <None Remove="Protos\tfplugin6.5.proto" />
+    <None Remove="Protos\tfplugin5.10.proto" />
+    <None Remove="Protos\tfplugin6.11.proto" />
   </ItemGroup>
   <ItemGroup>
-    <Protobuf Include="Protos\tfplugin5.5.proto" GrpcServices="Server" />
-    <Protobuf Include="Protos\tfplugin6.5.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\tfplugin5.10.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\tfplugin6.11.proto" GrpcServices="Server" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.67.0" />
