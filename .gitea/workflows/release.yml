@@ -46,7 +46,10 @@ jobs:
 
       - name: Pack
         run: |
-          for project in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
+          plugin_id=StudioWhy.Terraform.Plugin
+          annotations_id=StudioWhy.Terraform.Plugin.Annotations
+          testing_id=StudioWhy.Terraform.Plugin.Testing
+          for project in "$plugin_id" "$annotations_id" "$testing_id"; do
             dotnet pack "$project/$project.csproj" -c Release --no-build --nologo --output "$PACKAGE_DIR" \
               -p:ContinuousIntegrationBuild=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
           done

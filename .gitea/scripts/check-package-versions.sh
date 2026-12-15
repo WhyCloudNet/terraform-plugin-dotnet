@@ -2,9 +2,12 @@
 # Checks that the packed packages in $PACKAGE_DIR have one version, that it matches version.json, and that it fits
 # the ref in $GITHUB_REF. Writes version=<version> to $GITHUB_OUTPUT. Run from the repository root.
 set -euo pipefail
+plugin_id=StudioWhy.Terraform.Plugin
+annotations_id=StudioWhy.Terraform.Plugin.Annotations
+testing_id=StudioWhy.Terraform.Plugin.Testing
 major_minor=$(jq -r '.version | capture("^(?<major_minor>[0-9]+\\.[0-9]+)").major_minor' version.json)
 versions=""
-for id in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
+for id in "$plugin_id" "$annotations_id" "$testing_id"; do
   nupkg=$(find "$PACKAGE_DIR" -maxdepth 1 -regextype posix-extended -regex ".*/$id\.[0-9]+\.[^/]*\.nupkg")
   if [ "$(echo "$nupkg" | grep -c .)" -ne 1 ]; then
     echo "::error::Expected one $id .nupkg, found: $nupkg"
@@ -30,7 +33,7 @@ case "$version" in
   *) echo "::error::Version $version does not match version.json ($major_minor)"; exit 1 ;;
 esac
 # Nerdbank.GitVersioning decides what a public release is, from publicReleaseRefSpec in version.json.
-public_release=$(dotnet msbuild StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -nologo -t:GetBuildVersion -getProperty:PublicRelease)
+public_release=$(dotnet msbuild "$plugin_id/$plugin_id.csproj" -nologo -t:GetBuildVersion -getProperty:PublicRelease)
 echo "PublicRelease for $GITHUB_REF is $public_release"
 case "$public_release" in
   True)
