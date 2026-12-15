@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks that a new class library restores and builds against the packages in $PACKAGE_DIR at version $VERSION.
 # Uses $RUNNER_TEMP for scratch space.
-set -e
+set -euo pipefail
 consumer="$RUNNER_TEMP/package-consumer"
 rm -rf "$consumer"
 mkdir -p "$consumer"

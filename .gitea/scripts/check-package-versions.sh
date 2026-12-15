@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks that the packed packages in $PACKAGE_DIR have one version, that it matches version.json, and that it fits
 # the ref in $GITHUB_REF. Writes version=<version> to $GITHUB_OUTPUT. Run from the repository root.
-set -e
+set -euo pipefail
 major_minor=$(jq -r '.version | capture("^(?<major_minor>[0-9]+\\.[0-9]+)").major_minor' version.json)
 versions=""
 for id in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
