@@ -54,84 +54,12 @@ jobs:
 
       - name: Check the package versions
         id: check-versions
-        run: |
-          major_minor=$(jq -r '.version | capture("^(?<major_minor>[0-9]+\\.[0-9]+)").major_minor' version.json)
-          versions=""
-          for id in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
-            nupkg=$(find "$PACKAGE_DIR" -maxdepth 1 -regextype posix-extended -regex ".*/$id\.[0-9]+\.[^/]*\.nupkg")
-            if [ "$(echo "$nupkg" | grep -c .)" -ne 1 ]; then
-              echo "::error::Expected one $id .nupkg, found: $nupkg"
-              exit 1
-            fi
-            version=$(basename "$nupkg" .nupkg)
-            version=${version#"$id."}
-            if [ -f "$PACKAGE_DIR/$id.$version.snupkg" ]; then
-              echo "$id $version (.nupkg and .snupkg)"
-            else
-              echo "::error::$id.$version.snupkg is missing"
-              exit 1
-            fi
-            versions="$versions$version"$'\n'
-          done
-          if [ "$(printf '%s' "$versions" | sort -u | grep -c .)" -ne 1 ]; then
-            echo "::error::The packages have different versions: $(echo $versions)"
-            exit 1
-          fi
-          version=$(printf '%s' "$versions" | head -n 1)
-          case "$version" in
-            "$major_minor".*) ;;
-            *) echo "::error::Version $version does not match version.json ($major_minor)"; exit 1 ;;
-          esac
-          # Nerdbank.GitVersioning decides what a public release is, from publicReleaseRefSpec in version.json.
-          public_release=$(dotnet msbuild StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -nologo -t:GetBuildVersion -getProperty:PublicRelease)
-          echo "PublicRelease for $GITHUB_REF is $public_release"
-          case "$public_release" in
-            True)
-              case "$version" in
-                *-g*) echo "::error::Version $version has a git-hash suffix, but $GITHUB_REF is a public release ref"; exit 1 ;;
-              esac
-              ;;
-            False) ;;
-            *) echo "::error::Could not read PublicRelease from Nerdbank.GitVersioning (got '$public_release')"; exit 1 ;;
-          esac
-          case "$GITHUB_REF" in
-            refs/tags/v*)
-              tag_major_minor=$(echo "${GITHUB_REF#refs/tags/v}" | cut -d. -f1-2)
-              if [ "$tag_major_minor" != "$major_minor" ]; then
-                echo "::error::Tag $GITHUB_REF does not match version.json ($major_minor)"
-                exit 1
-              fi
-              ;;
-          esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "All three packages are version $version"
+        run: bash .gitea/scripts/check-package-versions.sh
 
       - name: Check that a new class library restores and builds against the packages
         env:
           VERSION: ${{ steps.check-versions.outputs.version }}
-        run: |
-          consumer="$RUNNER_TEMP/package-consumer"
-          rm -rf "$consumer"
-          mkdir -p "$consumer"
-          cd "$consumer"
-          dotnet new classlib --name PackageConsumer --output . --framework net11.0
-          dotnet new nugetconfig
-          dotnet nuget add source "$PACKAGE_DIR" --name release-artifacts --configfile nuget.config
-          dotnet add package StudioWhy.Terraform.Plugin --version "$VERSION" --no-restore
-          dotnet add package StudioWhy.Terraform.Plugin.Testing --version "$VERSION" --no-restore
-          cat > Consumer.cs <<'EOF'
-          namespace PackageConsumer;
-
-          public static class Consumer
-          {
-              public static System.Type HostOptions => typeof(StudioWhy.Terraform.Plugin.TerraformPluginHostOptions);
-
-              public static System.Type TestHost => typeof(StudioWhy.Terraform.Plugin.Testing.TerraformTestHost);
-          }
-          EOF
-          dotnet restore --packages "$consumer/packages"
-          dotnet build --no-restore --nologo
-          grep -oE '"StudioWhy\.Terraform\.Plugin(\.Annotations|\.Testing)?/[^"]+"' obj/project.assets.json | sort -u
+        run: bash .gitea/scripts/check-package-consumer.sh
 
       - name: Upload the packages
         uses: https://gitea.com/actions/upload-artifact@v7.0.2
@@ -158,37 +86,10 @@ jobs:
           path: packages
 
       - name: Attach the packages to the release for ${{ github.ref_name }}
-        env:
-          TOKEN: ${{ gitea.token }}
-          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          auth="Authorization: token $TOKEN"
-          status=$(curl -sS -o release.json -w '%{http_code}' -H "$auth" "$API/releases/tags/$TAG")
-          if [ "$status" = "404" ]; then
-            jq -n --arg tag "$TAG" '{tag_name: $tag, name: $tag, draft: false, prerelease: false}' > create.json
-            curl -sSf -o release.json -H "$auth" -H "Content-Type: application/json" --data @create.json "$API/releases"
-          elif [ "$status" != "200" ]; then
-            echo "::error::Looking up the release for $TAG returned HTTP $status"
-            exit 1
-          fi
-          release_id=$(jq -r .id release.json)
-          # Check every name before uploading anything, so a collision never leaves the release half-attached.
-          duplicates=0
-          for file in packages/*.nupkg packages/*.snupkg; do
-            name=$(basename "$file")
-            existing=$(jq -r --arg name "$name" '.assets[]? | select(.name == $name) | .id' release.json)
-            if [ -n "$existing" ]; then
-              echo "::error::$name is already attached to the release for $TAG"
-              duplicates=$((duplicates + 1))
-            fi
-          done
-          if [ "$duplicates" -ne 0 ]; then
-            echo "::error::$duplicates package file(s) are already attached to the release for $TAG, so nothing was uploaded"
-            exit 1
-          fi
-          for file in packages/*.nupkg packages/*.snupkg; do
-            name=$(basename "$file")
-            curl -sSf -o /dev/null -H "$auth" -F "attachment=@$file" "$API/releases/$release_id/assets?name=$name"
-            echo "Attached $name"
-          done
+        uses: https://gitea.com/actions/gitea-release-action@v1.3.7
+        with:
+          token: ${{ gitea.token }}
+          tag_name: ${{ github.ref_name }}
+          files: |
+            packages/*.nupkg
+            packages/*.snupkg
