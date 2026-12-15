@@ -55,7 +55,7 @@ jobs:
       - name: Check the package versions
         id: check-versions
         run: |
-          major_minor=$(sed -nE 's/^[[:space:]]*"version": "([0-9]+\.[0-9]+)[^"]*",?$/\1/p' version.json)
+          major_minor=$(jq -r '.version | capture("^(?<major_minor>[0-9]+\\.[0-9]+)").major_minor' version.json)
           versions=""
           for id in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
             nupkg=$(find "$PACKAGE_DIR" -maxdepth 1 -regextype posix-extended -regex ".*/$id\.[0-9]+\.[^/]*\.nupkg")
@@ -82,12 +82,17 @@ jobs:
             "$major_minor".*) ;;
             *) echo "::error::Version $version does not match version.json ($major_minor)"; exit 1 ;;
           esac
-          case "$GITHUB_REF" in
-            refs/heads/feature/tfplugin6|refs/tags/v*)
+          # Nerdbank.GitVersioning decides what a public release is, from publicReleaseRefSpec in version.json.
+          public_release=$(dotnet msbuild StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -nologo -t:GetBuildVersion -getProperty:PublicRelease)
+          echo "PublicRelease for $GITHUB_REF is $public_release"
+          case "$public_release" in
+            True)
               case "$version" in
-                *-g*) echo "::error::Version $version has a git-hash suffix on the public release ref $GITHUB_REF"; exit 1 ;;
+                *-g*) echo "::error::Version $version has a git-hash suffix, but $GITHUB_REF is a public release ref"; exit 1 ;;
               esac
               ;;
+            False) ;;
+            *) echo "::error::Could not read PublicRelease from Nerdbank.GitVersioning (got '$public_release')"; exit 1 ;;
           esac
           case "$GITHUB_REF" in
             refs/tags/v*)
@@ -168,13 +173,22 @@ jobs:
             exit 1
           fi
           release_id=$(jq -r .id release.json)
+          # Check every name before uploading anything, so a collision never leaves the release half-attached.
+          duplicates=0
           for file in packages/*.nupkg packages/*.snupkg; do
             name=$(basename "$file")
             existing=$(jq -r --arg name "$name" '.assets[]? | select(.name == $name) | .id' release.json)
             if [ -n "$existing" ]; then
               echo "::error::$name is already attached to the release for $TAG"
-              exit 1
+              duplicates=$((duplicates + 1))
             fi
+          done
+          if [ "$duplicates" -ne 0 ]; then
+            echo "::error::$duplicates package file(s) are already attached to the release for $TAG, so nothing was uploaded"
+            exit 1
+          fi
+          for file in packages/*.nupkg packages/*.snupkg; do
+            name=$(basename "$file")
             curl -sSf -o /dev/null -H "$auth" -F "attachment=@$file" "$API/releases/$release_id/assets?name=$name"
             echo "Attached $name"
           done
