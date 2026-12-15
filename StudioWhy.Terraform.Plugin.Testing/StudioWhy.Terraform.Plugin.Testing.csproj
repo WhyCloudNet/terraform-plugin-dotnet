@@ -11,8 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
     <PackageReference Include="NUnit" Version="4.2.2" />
-    <PackageReference Include="Nerdbank.GitVersioning">
-      <Version>3.6.133</Version>
+    <PackageReference Include="Nerdbank.GitVersioning" Version="3.6.146">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
