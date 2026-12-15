@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Grpc.Core;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Testing;
 using Tfplugin6;
@@ -6,7 +7,9 @@ using Tfplugin6;
 namespace StudioWhy.Terraform.Plugin.Test.Services;
 
 /// <summary>
-/// The RPCs only tfplugin6 has. GetMetadata answers with an empty response. The three this host does not implement answer with an unsupported error.
+/// The RPCs only tfplugin6 has, and GetMetadata. GetMetadata answers with no diagnostics and no resources, data sources or functions; its server capabilities
+/// are covered by ProviderService_Tests.GetMetadata_Called_ReturnsNoOptionalServerCapabilities. CallFunction, GetFunctions and MoveResourceState answer with an unsupported error.
+/// The state store RPCs throw an Unimplemented status.
 /// </summary>
 [TestFixture]
 [Category(TestCategory.Unit)]
@@ -15,6 +18,14 @@ internal class Tfplugin6ProviderService_Tests
     private const string UnsupportedCallFunction = "The CallFunction RPC is not supported by this provider.";
     private const string UnsupportedGetFunctions = "The GetFunctions RPC is not supported by this provider.";
     private const string UnsupportedMoveResourceState = "The MoveResourceState RPC is not supported by this provider.";
+    private const string UnsupportedValidateStateStoreConfig = "The ValidateStateStoreConfig RPC is not supported by this provider.";
+    private const string UnsupportedConfigureStateStore = "The ConfigureStateStore RPC is not supported by this provider.";
+    private const string UnsupportedReadStateBytes = "The ReadStateBytes RPC is not supported by this provider.";
+    private const string UnsupportedWriteStateBytes = "The WriteStateBytes RPC is not supported by this provider.";
+    private const string UnsupportedLockState = "The LockState RPC is not supported by this provider.";
+    private const string UnsupportedUnlockState = "The UnlockState RPC is not supported by this provider.";
+    private const string UnsupportedGetStates = "The GetStates RPC is not supported by this provider.";
+    private const string UnsupportedDeleteState = "The DeleteState RPC is not supported by this provider.";
 
     private Tfplugin6Protocol _protocol;
 
@@ -25,7 +36,7 @@ internal class Tfplugin6ProviderService_Tests
     }
 
     [Test]
-    public async Task GetMetadata_ReturnsAnEmptyResponse()
+    public async Task GetMetadata_Called_ReturnsNoDiagnosticsTypesOrFunctions()
     {
         GetMetadata.Types.Response response = await _protocol.Service.GetMetadata(new GetMetadata.Types.Request(), TestServerCallContext.Instance);
 
@@ -64,5 +75,21 @@ internal class Tfplugin6ProviderService_Tests
         Assert.That(response.Diagnostics[0].Severity, Is.EqualTo(Diagnostic.Types.Severity.Error));
         Assert.That(response.Diagnostics[0].Detail, Is.EqualTo(UnsupportedMoveResourceState));
         Assert.That(response.TargetState, Is.Null);
+    }
+
+    [TestCase("ValidateStateStoreConfig", UnsupportedValidateStateStoreConfig)]
+    [TestCase("ConfigureStateStore", UnsupportedConfigureStateStore)]
+    [TestCase("ReadStateBytes", UnsupportedReadStateBytes)]
+    [TestCase("WriteStateBytes", UnsupportedWriteStateBytes)]
+    [TestCase("LockState", UnsupportedLockState)]
+    [TestCase("UnlockState", UnsupportedUnlockState)]
+    [TestCase("GetStates", UnsupportedGetStates)]
+    [TestCase("DeleteState", UnsupportedDeleteState)]
+    public void StateStoreRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
+    {
+        RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
+
+        Assert.That(exception.StatusCode, Is.EqualTo(StatusCode.Unimplemented));
+        Assert.That(exception.Status.Detail, Is.EqualTo(expectedDetail));
     }
 }

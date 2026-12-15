@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Grpc.Core;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
@@ -58,6 +59,24 @@ internal class ProviderService_Tests
             "ReadDataSource",
             ProtocolTestData.DataSourceTypeName,
             (protocol, typeName) => protocol.ReadDataSourceAsync(typeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName }));
+    }
+
+    /// <summary>
+    /// Each optional RPC of tfplugin5.10 and tfplugin6.11 that this provider does not support, with the detail of its Unimplemented status.
+    /// </summary>
+    public static IEnumerable<TestCaseData> UnsupportedRpcs()
+    {
+        yield return new TestCaseData("UpgradeResourceIdentity", "The UpgradeResourceIdentity RPC is not supported by this provider.").SetArgDisplayNames("UpgradeResourceIdentity");
+        yield return new TestCaseData("GenerateResourceConfig", "The GenerateResourceConfig RPC is not supported by this provider.").SetArgDisplayNames("GenerateResourceConfig");
+        yield return new TestCaseData("ValidateEphemeralResourceConfig", "The ValidateEphemeralResourceConfig RPC is not supported by this provider.").SetArgDisplayNames("ValidateEphemeralResourceConfig");
+        yield return new TestCaseData("OpenEphemeralResource", "The OpenEphemeralResource RPC is not supported by this provider.").SetArgDisplayNames("OpenEphemeralResource");
+        yield return new TestCaseData("RenewEphemeralResource", "The RenewEphemeralResource RPC is not supported by this provider.").SetArgDisplayNames("RenewEphemeralResource");
+        yield return new TestCaseData("CloseEphemeralResource", "The CloseEphemeralResource RPC is not supported by this provider.").SetArgDisplayNames("CloseEphemeralResource");
+        yield return new TestCaseData("ListResource", "The ListResource RPC is not supported by this provider.").SetArgDisplayNames("ListResource");
+        yield return new TestCaseData("ValidateListResourceConfig", "The ValidateListResourceConfig RPC is not supported by this provider.").SetArgDisplayNames("ValidateListResourceConfig");
+        yield return new TestCaseData("PlanAction", "The PlanAction RPC is not supported by this provider.").SetArgDisplayNames("PlanAction");
+        yield return new TestCaseData("InvokeAction", "The InvokeAction RPC is not supported by this provider.").SetArgDisplayNames("InvokeAction");
+        yield return new TestCaseData("ValidateActionConfig", "The ValidateActionConfig RPC is not supported by this provider.").SetArgDisplayNames("ValidateActionConfig");
     }
 
     [SetUp]
@@ -384,6 +403,76 @@ internal class ProviderService_Tests
             () => call(_protocol, typeName),
             Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo(ProtocolTestData.UnexpectedFailureMessage),
             rpc);
+    }
+
+    [Test]
+    public async Task GetProviderSchema_Called_ReturnsNoOptionalServerCapabilities()
+    {
+        ProtocolSchema schema = await _protocol.GetProviderSchemaAsync();
+
+        Assert.That(
+            schema.ServerCapabilities,
+            Is.EqualTo(new ProtocolServerCapabilities(PlanDestroy: false, GetProviderSchemaOptional: false, MoveResourceState: false, GenerateResourceConfig: false)));
+    }
+
+    [Test]
+    public async Task GetMetadata_Called_ReturnsNoOptionalServerCapabilities()
+    {
+        ProtocolServerCapabilities capabilities = await _protocol.GetMetadataServerCapabilitiesAsync();
+
+        Assert.That(
+            capabilities,
+            Is.EqualTo(new ProtocolServerCapabilities(PlanDestroy: false, GetProviderSchemaOptional: false, MoveResourceState: false, GenerateResourceConfig: false)));
+    }
+
+    [Test]
+    public async Task GetResourceIdentitySchemas_WithoutIdentities_ReturnsAnEmptyResponse()
+    {
+        ProtocolIdentitySchemas schemas = await _protocol.GetResourceIdentitySchemasAsync();
+
+        Assert.That(schemas.ResourceTypes, Is.Empty);
+        Assert.That(schemas.Diagnostics, Is.Empty);
+    }
+
+    [TestCaseSource(nameof(UnsupportedRpcs))]
+    public void UnsupportedRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
+    {
+        RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
+
+        Assert.That(exception.StatusCode, Is.EqualTo(StatusCode.Unimplemented));
+        Assert.That(exception.Status.Detail, Is.EqualTo(expectedDetail));
+    }
+
+    [Test]
+    public async Task ValidateResourceConfig_WithClientCapabilities_ReturnsNoDiagnostics()
+    {
+        _protocol.SendsClientCapabilities = true;
+
+        ProtocolResponse response = await _protocol.ValidateResourceConfigAsync(ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public async Task ConfigureProvider_WithClientCapabilities_PassesTheConfigurationToTheConfigurator()
+    {
+        _protocol.SendsClientCapabilities = true;
+
+        ProtocolResponse response = await _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
+
+        Assert.That(response.Diagnostics, Is.Empty);
+        Assert.That(_backend.Configured.Name, Is.EqualTo(ProtocolTestData.PriorName));
+    }
+
+    [TestCaseSource(nameof(TypedRpcs))]
+    public async Task TypedRpc_WithClientCapabilities_ReturnsNoErrorAndNoDeferral(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
+    {
+        _protocol.SendsClientCapabilities = true;
+
+        ProtocolResponse response = await call(_protocol, typeName);
+
+        Assert.That(response.ErrorDiagnostics, Is.Empty, rpc);
+        Assert.That(response.Deferred, Is.False, rpc);
     }
 
     private static TestCaseData Rpc(string rpc, string typeName, Func<IProviderProtocol, string, Task<ProtocolResponse>> call)
