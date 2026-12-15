@@ -10,6 +10,12 @@ namespace StudioWhy.Terraform.Plugin.Test.Services;
 /// </summary>
 internal interface IProviderProtocol
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether the requests that can carry client capabilities carry the ones current Terraform sends,
+    /// which allow deferrals and write-only attributes.
+    /// </summary>
+    bool SendsClientCapabilities { get; set; }
+
     Task<ProtocolSchema> GetProviderSchemaAsync();
 
     Task<ProtocolResponse> ValidateProviderConfigAsync(ProtocolTestObject config);
@@ -33,6 +39,15 @@ internal interface IProviderProtocol
     Task<ProtocolResponse> ReadDataSourceAsync(string typeName, ProtocolTestObject config);
 
     Task<ProtocolResponse> StopProviderAsync();
+
+    Task<ProtocolServerCapabilities> GetMetadataServerCapabilitiesAsync();
+
+    Task<ProtocolIdentitySchemas> GetResourceIdentitySchemasAsync();
+
+    /// <summary>
+    /// Calls an optional RPC this provider does not support, by name, with an empty request.
+    /// </summary>
+    Task CallUnsupportedRpcAsync(string rpc);
 }
 
 /// <summary>
@@ -44,6 +59,11 @@ internal sealed record ProtocolResponse(IReadOnlyList<string> Diagnostics, IRead
     /// Gets the diagnostics that have warning severity, as a summary and a detail.
     /// </summary>
     public IReadOnlyList<ProtocolWarning> Warnings { get; init; } = Array.Empty<ProtocolWarning>();
+
+    /// <summary>
+    /// Gets a value indicating whether the response defers the change.
+    /// </summary>
+    public bool Deferred { get; init; }
 }
 
 /// <summary>
@@ -57,4 +77,10 @@ internal sealed record ProtocolWarning(string Summary, string Detail);
 internal sealed record ProtocolSchema(
     IReadOnlyList<string> ProviderAttributes,
     IReadOnlyList<string> ResourceTypes,
-    IReadOnlyList<string> DataSourceTypes);
+    IReadOnlyList<string> DataSourceTypes)
+{
+    /// <summary>
+    /// Gets the server capabilities of the response, or null when it has none.
+    /// </summary>
+    public ProtocolServerCapabilities ServerCapabilities { get; init; }
+}

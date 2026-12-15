@@ -49,13 +49,18 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
 
     public TerraformProviderService Service => _service;
 
+    public bool SendsClientCapabilities { get; set; }
+
     public async Task<ProtocolSchema> GetProviderSchemaAsync()
     {
         GetProviderSchema.Types.Response response = await _service.GetSchema(new GetProviderSchema.Types.Request(), TestServerCallContext.Instance);
         return new ProtocolSchema(
             response.Provider.Block.Attributes.Select(attribute => attribute.Name).ToList(),
             response.ResourceSchemas.Keys.ToList(),
-            response.DataSourceSchemas.Keys.ToList());
+            response.DataSourceSchemas.Keys.ToList())
+        {
+            ServerCapabilities = ToCapabilities(response.ServerCapabilities),
+        };
     }
 
     public async Task<ProtocolResponse> ValidateProviderConfigAsync(ProtocolTestObject config)
@@ -68,14 +73,14 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     public async Task<ProtocolResponse> ConfigureProviderAsync(ProtocolTestObject config)
     {
         Configure.Types.Response response = await _service.Configure(
-            new Configure.Types.Request { TerraformVersion = ProtocolTestData.TerraformVersion, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+            new Configure.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TerraformVersion = ProtocolTestData.TerraformVersion, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
         return ToResponse(response.Diagnostics);
     }
 
     public async Task<ProtocolResponse> ValidateResourceConfigAsync(string typeName, ProtocolTestObject config)
     {
         ValidateResourceTypeConfig.Types.Response response = await _service.ValidateResourceTypeConfig(
-            new ValidateResourceTypeConfig.Types.Request { TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+            new ValidateResourceTypeConfig.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
         return ToResponse(response.Diagnostics);
     }
 
@@ -89,9 +94,9 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     public async Task<ProtocolResponse> PlanResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject proposed)
     {
         PlanResourceChange.Types.Response response = await _service.PlanResourceChange(
-            new PlanResourceChange.Types.Request { TypeName = typeName, PriorState = ToDynamicValue(prior), ProposedNewState = ToDynamicValue(proposed) },
+            new PlanResourceChange.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TypeName = typeName, PriorState = ToDynamicValue(prior), ProposedNewState = ToDynamicValue(proposed) },
             TestServerCallContext.Instance);
-        return ToResponse(response.Diagnostics, response.PlannedState);
+        return ToResponse(response.Diagnostics, response.PlannedState) with { Deferred = response.Deferred is not null };
     }
 
     public async Task<ProtocolResponse> ApplyResourceChangeAsync(string typeName, ProtocolTestObject prior, ProtocolTestObject planned)
@@ -105,15 +110,15 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     public async Task<ProtocolResponse> ReadResourceAsync(string typeName, ProtocolTestObject current)
     {
         ReadResource.Types.Response response = await _service.ReadResource(
-            new ReadResource.Types.Request { TypeName = typeName, CurrentState = ToDynamicValue(current) }, TestServerCallContext.Instance);
-        return ToResponse(response.Diagnostics, response.NewState);
+            new ReadResource.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TypeName = typeName, CurrentState = ToDynamicValue(current) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.NewState) with { Deferred = response.Deferred is not null };
     }
 
     public async Task<ProtocolResponse> ImportResourceStateAsync(string typeName, string id)
     {
         ImportResourceState.Types.Response response = await _service.ImportResourceState(
-            new ImportResourceState.Types.Request { TypeName = typeName, Id = id }, TestServerCallContext.Instance);
-        return ToResponse(response.Diagnostics, response.ImportedResources.Select(imported => imported.State).ToArray());
+            new ImportResourceState.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TypeName = typeName, Id = id }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.ImportedResources.Select(imported => imported.State).ToArray()) with { Deferred = response.Deferred is not null };
     }
 
     public async Task<ProtocolResponse> UpgradeResourceStateAsync(string typeName, long version, string rawStateJson)
@@ -132,8 +137,8 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
     public async Task<ProtocolResponse> ReadDataSourceAsync(string typeName, ProtocolTestObject config)
     {
         ReadDataSource.Types.Response response = await _service.ReadDataSource(
-            new ReadDataSource.Types.Request { TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
-        return ToResponse(response.Diagnostics, response.State);
+            new ReadDataSource.Types.Request { ClientCapabilities = CurrentClientCapabilities(), TypeName = typeName, Config = ToDynamicValue(config) }, TestServerCallContext.Instance);
+        return ToResponse(response.Diagnostics, response.State) with { Deferred = response.Deferred is not null };
     }
 
     public async Task<ProtocolResponse> StopProviderAsync()
@@ -142,9 +147,68 @@ internal sealed class Tfplugin5Protocol : IProviderProtocol
         return new ProtocolResponse(response.Error.Length == 0 ? Array.Empty<string>() : new[] { response.Error }, Array.Empty<string>(), Array.Empty<ProtocolTestObject>());
     }
 
+    public async Task<ProtocolServerCapabilities> GetMetadataServerCapabilitiesAsync()
+    {
+        GetMetadata.Types.Response response = await _service.GetMetadata(new GetMetadata.Types.Request(), TestServerCallContext.Instance);
+        return ToCapabilities(response.ServerCapabilities);
+    }
+
+    public async Task<ProtocolIdentitySchemas> GetResourceIdentitySchemasAsync()
+    {
+        GetResourceIdentitySchemas.Types.Response response = await _service.GetResourceIdentitySchemas(
+            new GetResourceIdentitySchemas.Types.Request(), TestServerCallContext.Instance);
+        return new ProtocolIdentitySchemas(
+            response.IdentitySchemas.Keys.ToList(),
+            response.Diagnostics.Select(diagnostic => diagnostic.Detail).ToList());
+    }
+
+    public Task CallUnsupportedRpcAsync(string rpc)
+    {
+        return rpc switch
+        {
+            nameof(TerraformProviderService.UpgradeResourceIdentity) => _service.UpgradeResourceIdentity(new UpgradeResourceIdentity.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.GenerateResourceConfig) => _service.GenerateResourceConfig(new GenerateResourceConfig.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.ValidateEphemeralResourceConfig) => _service.ValidateEphemeralResourceConfig(new ValidateEphemeralResourceConfig.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.OpenEphemeralResource) => _service.OpenEphemeralResource(new OpenEphemeralResource.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.RenewEphemeralResource) => _service.RenewEphemeralResource(new RenewEphemeralResource.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.CloseEphemeralResource) => _service.CloseEphemeralResource(new CloseEphemeralResource.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.ListResource) => _service.ListResource(new ListResource.Types.Request(), null, TestServerCallContext.Instance),
+            nameof(TerraformProviderService.ValidateListResourceConfig) => _service.ValidateListResourceConfig(new ValidateListResourceConfig.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.PlanAction) => _service.PlanAction(new PlanAction.Types.Request(), TestServerCallContext.Instance),
+            nameof(TerraformProviderService.InvokeAction) => _service.InvokeAction(new InvokeAction.Types.Request(), null, TestServerCallContext.Instance),
+            nameof(TerraformProviderService.ValidateActionConfig) => _service.ValidateActionConfig(new ValidateActionConfig.Types.Request(), TestServerCallContext.Instance),
+            _ => throw new ArgumentOutOfRangeException(nameof(rpc), rpc, null),
+        };
+    }
+
+    // What current Terraform sends, when the test asks for client capabilities.
+    private ClientCapabilities CurrentClientCapabilities()
+    {
+        if (SendsClientCapabilities)
+        {
+            return new ClientCapabilities { DeferralAllowed = true, WriteOnlyAttributesAllowed = true };
+        }
+
+        return null;
+    }
+
     private static DynamicValue ToDynamicValue(ProtocolTestObject value)
     {
         return new DynamicValue { Msgpack = ProtocolWire.Encode(value) };
+    }
+
+    private static ProtocolServerCapabilities ToCapabilities(ServerCapabilities capabilities)
+    {
+        if (capabilities is null)
+        {
+            return null;
+        }
+
+        return new ProtocolServerCapabilities(
+            capabilities.PlanDestroy,
+            capabilities.GetProviderSchemaOptional,
+            capabilities.MoveResourceState,
+            capabilities.GenerateResourceConfig);
     }
 
     private static ProtocolResponse ToResponse(RepeatedField<Diagnostic> diagnostics, params DynamicValue[] states)

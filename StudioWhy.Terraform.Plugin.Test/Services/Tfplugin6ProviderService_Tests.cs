@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Grpc.Core;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Testing;
 using Tfplugin6;
@@ -6,7 +7,8 @@ using Tfplugin6;
 namespace StudioWhy.Terraform.Plugin.Test.Services;
 
 /// <summary>
-/// The RPCs only tfplugin6 has. GetMetadata answers with an empty response. The three this host does not implement answer with an unsupported error.
+/// The RPCs only tfplugin6 has, and GetMetadata. GetMetadata answers with an empty response. CallFunction, GetFunctions and MoveResourceState answer with an unsupported error.
+/// The state store RPCs throw an Unimplemented status.
 /// </summary>
 [TestFixture]
 [Category(TestCategory.Unit)]
@@ -64,5 +66,21 @@ internal class Tfplugin6ProviderService_Tests
         Assert.That(response.Diagnostics[0].Severity, Is.EqualTo(Diagnostic.Types.Severity.Error));
         Assert.That(response.Diagnostics[0].Detail, Is.EqualTo(UnsupportedMoveResourceState));
         Assert.That(response.TargetState, Is.Null);
+    }
+
+    [TestCase("ValidateStateStoreConfig", "The ValidateStateStoreConfig RPC is not supported by this provider.")]
+    [TestCase("ConfigureStateStore", "The ConfigureStateStore RPC is not supported by this provider.")]
+    [TestCase("ReadStateBytes", "The ReadStateBytes RPC is not supported by this provider.")]
+    [TestCase("WriteStateBytes", "The WriteStateBytes RPC is not supported by this provider.")]
+    [TestCase("LockState", "The LockState RPC is not supported by this provider.")]
+    [TestCase("UnlockState", "The UnlockState RPC is not supported by this provider.")]
+    [TestCase("GetStates", "The GetStates RPC is not supported by this provider.")]
+    [TestCase("DeleteState", "The DeleteState RPC is not supported by this provider.")]
+    public void StateStoreRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
+    {
+        RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
+
+        Assert.That(exception.StatusCode, Is.EqualTo(StatusCode.Unimplemented));
+        Assert.That(exception.Status.Detail, Is.EqualTo(expectedDetail));
     }
 }
