@@ -1,10 +1,9 @@
 #!/bin/bash
 # Checks that a new class library restores and builds against the packages in $PACKAGE_DIR at version $VERSION.
-# Uses $RUNNER_TEMP for scratch space.
+# Uses $RUNNER_TEMP for scratch space. PACKAGE_IDS lists the plugin, annotations and testing package ids.
 set -euo pipefail
-plugin_id=StudioWhy.Terraform.Plugin
-annotations_id=StudioWhy.Terraform.Plugin.Annotations
-testing_id=StudioWhy.Terraform.Plugin.Testing
+read -r plugin_id annotations_id testing_id <<< "${PACKAGE_IDS:?}"
+script_dir=$(cd "$(dirname "$0")" && pwd)
 consumer="$RUNNER_TEMP/package-consumer"
 rm -rf "$consumer"
 mkdir -p "$consumer"
@@ -14,6 +13,7 @@ dotnet new nugetconfig
 dotnet nuget add source "$PACKAGE_DIR" --name release-artifacts --configfile nuget.config
 dotnet add package "$plugin_id" --version "$VERSION" --no-restore
 dotnet add package "$testing_id" --version "$VERSION" --no-restore
+cp "$script_dir/package-consumer/Consumer.cs" Consumer.cs
 dotnet restore --packages "$consumer/packages"
 dotnet build --no-restore --nologo
 plugin_re=${plugin_id//./\\.}
