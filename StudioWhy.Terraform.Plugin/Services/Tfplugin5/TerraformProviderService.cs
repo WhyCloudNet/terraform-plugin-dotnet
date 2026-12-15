@@ -229,57 +229,57 @@ class TerraformProviderService : Provider.ProviderBase
 
     public override Task<UpgradeResourceIdentity.Types.Response> UpgradeResourceIdentity(UpgradeResourceIdentity.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(UpgradeResourceIdentity));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(UpgradeResourceIdentity));
     }
 
     public override Task<GenerateResourceConfig.Types.Response> GenerateResourceConfig(GenerateResourceConfig.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(GenerateResourceConfig));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(GenerateResourceConfig));
     }
 
     public override Task<ValidateEphemeralResourceConfig.Types.Response> ValidateEphemeralResourceConfig(ValidateEphemeralResourceConfig.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(ValidateEphemeralResourceConfig));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(ValidateEphemeralResourceConfig));
     }
 
     public override Task<OpenEphemeralResource.Types.Response> OpenEphemeralResource(OpenEphemeralResource.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(OpenEphemeralResource));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(OpenEphemeralResource));
     }
 
     public override Task<RenewEphemeralResource.Types.Response> RenewEphemeralResource(RenewEphemeralResource.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(RenewEphemeralResource));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(RenewEphemeralResource));
     }
 
     public override Task<CloseEphemeralResource.Types.Response> CloseEphemeralResource(CloseEphemeralResource.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(CloseEphemeralResource));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(CloseEphemeralResource));
     }
 
     public override Task ListResource(ListResource.Types.Request request, IServerStreamWriter<ListResource.Types.Event> responseStream, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(ListResource));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(ListResource));
     }
 
     public override Task<ValidateListResourceConfig.Types.Response> ValidateListResourceConfig(ValidateListResourceConfig.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(ValidateListResourceConfig));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(ValidateListResourceConfig));
     }
 
     public override Task<PlanAction.Types.Response> PlanAction(PlanAction.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(PlanAction));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(PlanAction));
     }
 
     public override Task InvokeAction(InvokeAction.Types.Request request, IServerStreamWriter<InvokeAction.Types.Event> responseStream, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(InvokeAction));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(InvokeAction));
     }
 
     public override Task<ValidateActionConfig.Types.Response> ValidateActionConfig(ValidateActionConfig.Types.Request request, ServerCallContext context)
     {
-        throw UnsupportedRpc(nameof(ValidateActionConfig));
+        throw ProviderServiceMessages.UnsupportedRpcException(nameof(ValidateActionConfig));
     }
 
     // The optional protocol features this provider supports: none of them.
@@ -292,11 +292,6 @@ class TerraformProviderService : Provider.ProviderBase
             MoveResourceState = false,
             GenerateResourceConfig = false,
         };
-    }
-
-    private static RpcException UnsupportedRpc(string rpc)
-    {
-        return new RpcException(new Status(StatusCode.Unimplemented, ProviderServiceMessages.UnsupportedRpcDetail(rpc)));
     }
 
     private static async Task<TResponse> RunProviderAsync<TResponse>(Func<Task<TResponse>> call, Func<Diagnostic, TResponse> createFailedResponse)
