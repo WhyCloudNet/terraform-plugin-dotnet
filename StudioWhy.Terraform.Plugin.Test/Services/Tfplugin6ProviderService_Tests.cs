@@ -7,7 +7,8 @@ using Tfplugin6;
 namespace StudioWhy.Terraform.Plugin.Test.Services;
 
 /// <summary>
-/// The RPCs only tfplugin6 has, and GetMetadata. GetMetadata answers with an empty response. CallFunction, GetFunctions and MoveResourceState answer with an unsupported error.
+/// The RPCs only tfplugin6 has, and GetMetadata. GetMetadata answers with no diagnostics and no resources, data sources or functions; its server capabilities
+/// are covered by ProviderService_Tests.GetMetadata_Called_ReturnsNoOptionalServerCapabilities. CallFunction, GetFunctions and MoveResourceState answer with an unsupported error.
 /// The state store RPCs throw an Unimplemented status.
 /// </summary>
 [TestFixture]
@@ -35,7 +36,7 @@ internal class Tfplugin6ProviderService_Tests
     }
 
     [Test]
-    public async Task GetMetadata_ReturnsAnEmptyResponse()
+    public async Task GetMetadata_Called_ReturnsNoDiagnosticsTypesOrFunctions()
     {
         GetMetadata.Types.Response response = await _protocol.Service.GetMetadata(new GetMetadata.Types.Request(), TestServerCallContext.Instance);
 
