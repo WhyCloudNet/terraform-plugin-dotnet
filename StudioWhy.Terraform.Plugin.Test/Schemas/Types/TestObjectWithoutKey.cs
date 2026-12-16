@@ -1,9 +1,6 @@
-using MessagePack;
-
 namespace StudioWhy.Terraform.Plugin.Test.Schemas.Types;
 
-[MessagePackObject]
-internal class TestObjectWithoutKey
+internal class TestObjectWithoutKey : InheritedMessagePackObject
 {
     public string Unkeyed { get; set; }
 }

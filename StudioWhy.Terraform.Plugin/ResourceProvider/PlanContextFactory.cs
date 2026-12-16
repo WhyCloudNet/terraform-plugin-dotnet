@@ -51,19 +51,26 @@ internal static class PlanContextFactory
     {
         Dictionary<string, ConfigValueState> states = new Dictionary<string, ConfigValueState>();
         MessagePackReader reader = new MessagePackReader(msgpack);
-        if (reader.TryReadNil())
+        try
         {
+            if (reader.TryReadNil())
+            {
+                return states;
+            }
+
+            int length = reader.ReadMapHeader();
+            for (int index = 0; index < length; index++)
+            {
+                string name = reader.ReadString() ?? throw new InvalidOperationException("The configuration has an attribute without a name.");
+                states[name] = ReadStateOfNextValue(ref reader);
+            }
+
             return states;
         }
-
-        int length = reader.ReadMapHeader();
-        for (int index = 0; index < length; index++)
+        finally
         {
-            string name = reader.ReadString() ?? throw new InvalidOperationException("The configuration has an attribute without a name.");
-            states[name] = ReadStateOfNextValue(ref reader);
+            reader.Dispose();
         }
-
-        return states;
     }
 
     private static ConfigValueState ReadStateOfNextValue(ref MessagePackReader reader)
@@ -76,8 +83,9 @@ internal static class PlanContextFactory
         if (reader.NextMessagePackType == MessagePackType.Extension)
         {
             // The whole extension is read, header and payload, so that the next attribute starts in the right place.
-            ExtensionResult extension = reader.ReadExtensionFormat();
-            return extension.TypeCode == UnknownExtensionTypeCode ? ConfigValueState.Unknown : ConfigValueState.Known;
+            (sbyte typeCode, int length) = reader.ReadExtHeader();
+            reader.ReadRaw(length);
+            return typeCode == UnknownExtensionTypeCode ? ConfigValueState.Unknown : ConfigValueState.Known;
         }
 
         reader.Skip();

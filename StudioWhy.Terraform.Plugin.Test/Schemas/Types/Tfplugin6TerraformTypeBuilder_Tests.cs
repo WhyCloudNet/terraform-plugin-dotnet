@@ -1,7 +1,7 @@
 using System;
 using MessagePack;
-using MessagePack.Formatters;
 using NUnit.Framework;
+using SerializerFoundation;
 using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Schemas.Types;
 using StudioWhy.Terraform.Plugin.Testing;
@@ -44,22 +44,33 @@ internal class Tfplugin6TerraformTypeBuilder_Tests
         Assert.Throws<InvalidOperationException>(() => typeBuilder.GetTerraformType(typeof(TimestampValue)));
     }
 
-    [TerraformTypeOverride(typeof(string), typeof(TimestampValueFormatter))]
+    [TerraformTypeOverride(typeof(TimestampValueFormatter<,>), TerraformType = typeof(string))]
     internal struct TimestampValue
     {
         public DateTime Value { get; set; }
     }
 
-    internal sealed class TimestampValueFormatter : IMessagePackFormatter<TimestampValue>
+    internal sealed class TimestampValueFormatter<TWriteBuffer, TReadBuffer> : IMessagePackFormatter<TWriteBuffer, TReadBuffer, TimestampValue>
+        where TWriteBuffer : struct, IWriteBuffer, allows ref struct
+        where TReadBuffer : struct, IReadBuffer, allows ref struct
     {
-        public TimestampValue Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
+        private IMessagePackFormatter<TWriteBuffer, TReadBuffer, string> _stringFormatter;
+
+        public void Initialize(MessagePackFormatterResolver resolver)
         {
-            return new TimestampValue { Value = DateTime.Parse(reader.ReadString() ?? string.Empty, null, System.Globalization.DateTimeStyles.RoundtripKind) };
+            _stringFormatter = resolver.GetFormatter<TWriteBuffer, TReadBuffer, string>();
         }
 
-        public void Serialize(ref MessagePackWriter writer, TimestampValue value, MessagePackSerializerOptions options)
+        public void Deserialize(ref TReadBuffer buffer, ref DeserializeState state, ref TimestampValue value)
         {
-            writer.Write(value.Value.ToString("O"));
+            string text = null;
+            _stringFormatter.Deserialize(ref buffer, ref state, ref text);
+            value = new TimestampValue { Value = DateTime.Parse(text ?? string.Empty, null, System.Globalization.DateTimeStyles.RoundtripKind) };
+        }
+
+        public void Serialize(ref TWriteBuffer buffer, ref SerializeState state, TimestampValue value)
+        {
+            _stringFormatter.Serialize(ref buffer, ref state, value.Value.ToString("O"));
         }
     }
 }

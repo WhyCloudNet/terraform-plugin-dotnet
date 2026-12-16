@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Google.Protobuf;
@@ -42,7 +41,7 @@ internal class ResourceProviderHostPlanConfig_Tests
     private static readonly byte[] MalformedConfig = new byte[] { 0xc1 };
 
     private readonly ProtocolVersion _version;
-    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer();
+    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() });
 
     public ResourceProviderHostPlanConfig_Tests(ProtocolVersion version)
     {
@@ -181,29 +180,34 @@ internal class ResourceProviderHostPlanConfig_Tests
 
     private static ByteString ConfigBytes(ConfigValueState id, ConfigValueState region, ConfigValueState size)
     {
-        ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
-        MessagePackWriter writer = new MessagePackWriter(buffer);
-        writer.WriteMapHeader(3);
-        writer.Write(IdKey);
-        WriteString(ref writer, id, ConfigId);
-        writer.Write(RegionKey);
-        WriteString(ref writer, region, ConfigRegion);
-        writer.Write(SizeKey);
-        switch (size)
+        MessagePackWriter writer = default;
+        try
         {
-            case ConfigValueState.Null:
-                writer.WriteNil();
-                break;
-            case ConfigValueState.Known:
-                writer.Write(ConfigSize);
-                break;
-            default:
-                WriteUnknown(ref writer);
-                break;
-        }
+            writer.WriteMapHeader(3);
+            writer.WriteString(IdKey);
+            WriteString(ref writer, id, ConfigId);
+            writer.WriteString(RegionKey);
+            WriteString(ref writer, region, ConfigRegion);
+            writer.WriteString(SizeKey);
+            switch (size)
+            {
+                case ConfigValueState.Null:
+                    writer.WriteNil();
+                    break;
+                case ConfigValueState.Known:
+                    writer.WriteInt32(ConfigSize);
+                    break;
+                default:
+                    WriteUnknown(ref writer);
+                    break;
+            }
 
-        writer.Flush();
-        return ByteString.CopyFrom(buffer.WrittenSpan);
+            return ByteString.CopyFrom(writer.ToArray());
+        }
+        finally
+        {
+            writer.Dispose();
+        }
     }
 
     private static void WriteString(ref MessagePackWriter writer, ConfigValueState state, string value)
@@ -214,7 +218,7 @@ internal class ResourceProviderHostPlanConfig_Tests
                 writer.WriteNil();
                 break;
             case ConfigValueState.Known:
-                writer.Write(value);
+                writer.WriteString(value);
                 break;
             default:
                 WriteUnknown(ref writer);
@@ -224,7 +228,7 @@ internal class ResourceProviderHostPlanConfig_Tests
 
     private static void WriteUnknown(ref MessagePackWriter writer)
     {
-        writer.WriteExtensionFormat(new ExtensionResult(UnknownTypeCode, new byte[1]));
+        WriteExtension(ref writer, UnknownTypeCode, new byte[1]);
     }
 
     private async Task<byte[]> PlanAsync(IResourceProvider<ReplaceTestObject> provider, ReplaceTestObject prior, ReplaceTestObject proposed, ByteString configMsgpack, ByteString configJson = null)
@@ -278,6 +282,12 @@ internal class ResourceProviderHostPlanConfig_Tests
     /// <summary>
     /// A provider that implements the plan overload with the context and records what it sees in it.
     /// </summary>
+    private static void WriteExtension(ref MessagePackWriter writer, sbyte typeCode, byte[] payload)
+    {
+        writer.WriteExtHeader(typeCode, payload.Length);
+        writer.WriteRaw(payload);
+    }
+
     private sealed class ConfigRecordingProvider : IResourceProvider<ReplaceTestObject>
     {
         public ReplaceTestObject Prior { get; private set; }

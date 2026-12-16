@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Google.Protobuf;
+using MessagePack;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
@@ -36,7 +37,7 @@ internal class ResourceProviderHostRequiresReplace_Tests
     private const int SecondZone = 2;
 
     private readonly ProtocolVersion _version;
-    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer();
+    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() });
 
     public ResourceProviderHostRequiresReplace_Tests(ProtocolVersion version)
     {

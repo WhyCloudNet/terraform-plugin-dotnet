@@ -20,6 +20,7 @@ internal class DefaultDynamicValueSerializer_Tests
     private const string MapKey = "key";
     private const int MapValue = 3;
     private const string InnerLabel = "inner label";
+    private const string UnknownIdHex = "82A26964D40000A46E616D65A76578616D706C65";
 
     private IDynamicValueSerializer _serializer;
 
@@ -96,14 +97,8 @@ internal class DefaultDynamicValueSerializer_Tests
     [Test]
     public void DeserializeMsgPack_ForAnUnknownComputedValue_ReturnsNullForThatValue()
     {
-        MessagePackSerializerOptions options = MessagePackSerializerOptions.Standard.WithResolver(
-            MessagePack.Resolvers.CompositeResolver.Create(new UnknownFormatter(), MessagePack.Resolvers.ContractlessStandardResolver.Instance));
-        Dictionary<string, object> values = new()
-        {
-            ["id"] = new Unknown(),
-            ["name"] = ExampleName,
-        };
-        byte[] bytes = MessagePackSerializer.Serialize(values, options);
+        // {"id": unknown, "name": "example"}, with the unknown value as Terraform writes it: an extension of type 0.
+        byte[] bytes = Convert.FromHexString(UnknownIdHex);
 
         SerializationExample result = _serializer.DeserializeMsgPack<SerializationExample>(bytes);
 

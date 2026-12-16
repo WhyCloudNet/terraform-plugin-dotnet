@@ -73,7 +73,7 @@ public class ReplaceTestObject
 
     [Key(OpaqueKey)]
     [RequiresReplace]
-    [MessagePackFormatter(typeof(OpaqueValueFormatter))]
+    [MessagePackFormatter(typeof(OpaqueValueFormatter<,>))]
     [Description("A value whose type has only a property-level formatter. Changing it replaces the object.")]
     public OpaqueValue Opaque { get; set; }
 
@@ -84,7 +84,7 @@ public class ReplaceTestObject
 
     [Key(WrappedZonesKey)]
     [RequiresReplace]
-    [TerraformTypeOverride(typeof(HashSet<string>), typeof(NullableWrappedValueFormatter<HashSet<string>>))]
+    [TerraformTypeOverride(typeof(WrappedValueFormatterFactory), TerraformType = typeof(HashSet<string>))]
     [Description("A set inside a wrapper. The type override tells the schema it is a set, so its elements compare in any order.")]
     public WrappedValue<HashSet<string>>? WrappedZones { get; set; }
 

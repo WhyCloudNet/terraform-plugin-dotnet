@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using MessagePack;
 using NUnit.Framework;
@@ -92,14 +91,14 @@ internal class PlanContext_Tests
     [Test]
     public void Create_WithAnUnreadableConfigThatIsNotUsed_DoesNotThrow()
     {
-        Assert.That(() => PlanContextFactory.Create<ReplaceTestObject>(new byte[] { 0xc1 }, ReadOnlyMemory<byte>.Empty, new DefaultDynamicValueSerializer(), new TerraformAttributeResolver()), Throws.Nothing);
+        Assert.That(() => PlanContextFactory.Create<ReplaceTestObject>(new byte[] { 0xc1 }, ReadOnlyMemory<byte>.Empty, new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() }), new TerraformAttributeResolver()), Throws.Nothing);
     }
 
     [Test]
     public void GetConfigValueState_WithAnotherExtensionWithALongPayloadBeforeTheAttribute_ReadsTheAttributeAfterIt()
     {
         byte[] config = ConfigWithAnotherExtensionBeforeNullAndUnknownValues();
-        PlanContext<ReplaceTestObject> context = PlanContextFactory.Create<ReplaceTestObject>(config, ReadOnlyMemory<byte>.Empty, new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
+        PlanContext<ReplaceTestObject> context = PlanContextFactory.Create<ReplaceTestObject>(config, ReadOnlyMemory<byte>.Empty, new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() }), new TerraformAttributeResolver());
 
         Assert.That(
             (context.GetConfigValueState(RegionKey), context.GetConfigValueState(SizeKey), context.GetConfigValueState(IdKey)),
@@ -108,16 +107,27 @@ internal class PlanContext_Tests
 
     private static byte[] ConfigWithAnotherExtensionBeforeNullAndUnknownValues()
     {
-        ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
-        MessagePackWriter writer = new MessagePackWriter(buffer);
-        writer.WriteMapHeader(3);
-        writer.Write(RegionKey);
-        writer.WriteExtensionFormat(new ExtensionResult(OtherExtensionTypeCode, new byte[LongPayloadLength]));
-        writer.Write(SizeKey);
-        writer.WriteNil();
-        writer.Write(IdKey);
-        writer.WriteExtensionFormat(new ExtensionResult(UnknownTypeCode, new byte[1]));
-        writer.Flush();
-        return buffer.WrittenSpan.ToArray();
+        MessagePackWriter writer = default;
+        try
+        {
+            writer.WriteMapHeader(3);
+            writer.WriteString(RegionKey);
+            WriteExtension(ref writer, OtherExtensionTypeCode, new byte[LongPayloadLength]);
+            writer.WriteString(SizeKey);
+            writer.WriteNil();
+            writer.WriteString(IdKey);
+            WriteExtension(ref writer, UnknownTypeCode, new byte[1]);
+            return writer.ToArray();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
+    }
+
+    private static void WriteExtension(ref MessagePackWriter writer, sbyte typeCode, byte[] payload)
+    {
+        writer.WriteExtHeader(typeCode, payload.Length);
+        writer.WriteRaw(payload);
     }
 }

@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Collections.Concurrent;
 using System.Reflection;
 using MessagePack;
@@ -61,9 +60,10 @@ internal sealed class WireValueComparer
         {
             return Canonicalize(declaredType, terraformType, first) == Canonicalize(declaredType, terraformType, second);
         }
-        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException)
+        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException or InvalidOperationException)
         {
-            // No formatter can write this type on its own (for example, its formatter is set on the property only).
+            // No formatter can write this type on its own (for example, its formatter is set on the property only). MessagePack 4
+            // reports a type that no factory serves with an InvalidOperationException.
             _typesWithoutWireForm.TryAdd(declaredType, true);
             return first.Equals(second);
         }
@@ -109,12 +109,11 @@ internal sealed class WireValueComparer
                 return "[" + string.Join(",", items) + "]";
 
             case MessagePackType.Extension:
-                ExtensionResult extension = reader.ReadExtensionFormat();
-                return $"ext{extension.TypeCode}:{Convert.ToHexString(extension.Data.ToArray())}";
+                (sbyte typeCode, int length) = reader.ReadExtHeader();
+                return $"ext{typeCode}:{Convert.ToHexString(reader.ReadRaw(length))}";
 
             default:
-                ReadOnlySequence<byte> raw = reader.ReadRaw();
-                return Convert.ToHexString(raw.ToArray());
+                return Convert.ToHexString(reader.ReadRaw());
         }
     }
 
@@ -144,6 +143,13 @@ internal sealed class WireValueComparer
         byte[] bytes = SerializeMethod.MakeGenericMethod(declaredType).Invoke(_serializer, new[] { value }) as byte[]
             ?? throw new InvalidOperationException($"The serializer returned no bytes for a value of type {declaredType.Name}.");
         MessagePackReader reader = new MessagePackReader(bytes);
-        return CanonicalizeNext(ref reader, terraformType);
+        try
+        {
+            return CanonicalizeNext(ref reader, terraformType);
+        }
+        finally
+        {
+            reader.Dispose();
+        }
     }
 }

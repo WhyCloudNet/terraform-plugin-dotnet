@@ -40,10 +40,9 @@ To define a custom Terraform resource, create a class to represent the resource:
 public class MyResource
 {
     [Key("id")]
-    [Computed]
+    [Computed(typeof(ComputedStringValueFormatter))]
     [Description("Unique ID for this resource.")]
-    [MessagePackFormatter(typeof(ComputedValueFormatter))]
-    public string Id { get; set; }
+    public string? Id { get; set; }
 
     [Key("some_value")]
     [JsonPropertyName("some_value")]
@@ -55,7 +54,11 @@ public class MyResource
 
 Please note:
 
-1. The class must be serializable as MessagePack.
+1. The class must be serializable as MessagePack. The plugin uses MessagePack 4, so a custom formatter implements
+   `IMessagePackFormatter<TWriteBuffer, TReadBuffer, T>`, and a `[MessagePackFormatter]`, `[Computed]` or
+   `[TerraformTypeOverride]` attribute names a `MessagePackFormatterFactory` or a formatter left open over its buffer types,
+   such as `typeof(MyFormatter<,>)`. `[TerraformTypeOverride]` takes the formatter first and the Terraform type as the named
+   `TerraformType`, for example `[TerraformTypeOverride(typeof(MyFormatter<,>), TerraformType = typeof(string))]`.
 2. The class must be serializable by `System.Text.Json`.
     - Currently, `JsonPropertyName` must be specified to match multi-word property names as snake case.
 
