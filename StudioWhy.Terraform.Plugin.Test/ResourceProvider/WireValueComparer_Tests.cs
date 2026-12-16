@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using MessagePack;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
@@ -49,10 +48,9 @@ internal class WireValueComparer_Tests
     {
         WireValueComparer comparer = new(new ThrowingSerializer(new InvalidOperationException(BrokenFormatterMessage)));
 
-        TargetInvocationException exception = Assert.Throws<TargetInvocationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
 
-        Assert.That(exception.InnerException, Is.TypeOf<InvalidOperationException>());
-        Assert.That(exception.InnerException.Message, Is.EqualTo(BrokenFormatterMessage));
+        Assert.That(exception.Message, Is.EqualTo(BrokenFormatterMessage));
     }
 
     [Test]
@@ -61,8 +59,11 @@ internal class WireValueComparer_Tests
         ThrowingSerializer serializer = new(new InvalidOperationException(BrokenFormatterMessage));
         WireValueComparer comparer = new(serializer);
 
-        Assert.Throws<TargetInvocationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
-        Assert.Throws<TargetInvocationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
+        InvalidOperationException firstException = Assert.Throws<InvalidOperationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
+        InvalidOperationException secondException = Assert.Throws<InvalidOperationException>(() => comparer.AreEqual(typeof(OpaqueValue), null, new OpaqueValue(SameText), new OpaqueValue(SameText)));
+
+        Assert.That(firstException.Message, Is.EqualTo(BrokenFormatterMessage));
+        Assert.That(secondException.Message, Is.EqualTo(BrokenFormatterMessage));
 
         Assert.That(serializer.Calls, Is.EqualTo(2));
     }
