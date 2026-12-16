@@ -75,22 +75,3 @@ public class TestResource
     [Description("A tuple attribute.")]
     public Tuple<int, string> TupleAttribute { get; set; }
 }
-
-[MessagePackObject]
-public class TestObjectWithOptionalAttributes
-{
-    [Key("required_string")]
-    [Required]
-    public string RequiredString { get; set; }
-
-    [Key("nested_int")]
-    public int? NestedInt { get; set; }
-}
-
-[MessagePackObject]
-public class TestObjectNoOptionalAttributes
-{
-    [Key("required_string")]
-    [Required]
-    public string RequiredString { get; set; }
-}

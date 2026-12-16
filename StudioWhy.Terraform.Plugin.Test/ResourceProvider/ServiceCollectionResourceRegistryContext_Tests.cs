@@ -8,13 +8,6 @@ using StudioWhy.Terraform.Plugin.Testing;
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
-/// <summary>
-/// A resource type that is not public, which a provider cannot register.
-/// </summary>
-internal class HiddenResource
-{
-}
-
 [TestFixture(Category = TestCategory.Unit)]
 internal class ServiceCollectionResourceRegistryContext_Tests
 {

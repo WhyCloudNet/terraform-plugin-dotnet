@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using MessagePack;
 using NUnit.Framework;
-using StudioWhy.Terraform.Plugin.Annotations.Attributes;
 using StudioWhy.Terraform.Plugin.Serialization;
 using StudioWhy.Terraform.Plugin.Testing;
 
@@ -184,66 +183,5 @@ internal class DefaultDynamicValueSerializer_Tests
     public void DeserializeJson_ForTextThatIsNotJson_Throws()
     {
         Assert.Throws<JsonException>(() => _serializer.DeserializeJson<SerializationExample>(Encoding.UTF8.GetBytes("not json")));
-    }
-}
-
-[MessagePackObject]
-public class SerializationExample
-{
-    [Key("id")]
-    [Computed(typeof(ComputedStringValueFormatter))]
-    public string Id { get; set; }
-
-    [Key("name")]
-    public string Name { get; set; }
-
-    [Key("count")]
-    public int Count { get; set; }
-
-    [Key("enabled")]
-    public bool Enabled { get; set; }
-
-    [Key("optionalCount")]
-    public int? OptionalCount { get; set; }
-
-    [Key("items")]
-    public List<string> Items { get; set; }
-
-    [Key("counts")]
-    public Dictionary<string, int> Counts { get; set; }
-
-    [Key("inner")]
-    public SerializationInner Inner { get; set; }
-}
-
-[MessagePackObject]
-public class SerializationInner
-{
-    [Key("label")]
-    public string Label { get; set; }
-}
-
-/// <summary>
-/// A placeholder for the msgpack extension type 0 that Terraform sends for an unknown value.
-/// </summary>
-internal sealed class Unknown
-{
-}
-
-internal sealed class UnknownFormatter : MessagePack.Formatters.IMessagePackFormatter<Unknown>, MessagePack.IFormatterResolver
-{
-    public Unknown Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
-    {
-        throw new NotSupportedException();
-    }
-
-    public void Serialize(ref MessagePackWriter writer, Unknown value, MessagePackSerializerOptions options)
-    {
-        writer.WriteExtensionFormat(new ExtensionResult(0, new byte[1]));
-    }
-
-    public MessagePack.Formatters.IMessagePackFormatter<T> GetFormatter<T>()
-    {
-        return typeof(T) == typeof(Unknown) ? (MessagePack.Formatters.IMessagePackFormatter<T>)(object)this : null;
     }
 }

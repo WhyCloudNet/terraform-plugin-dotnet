@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using MessagePack;
-using MessagePack.Formatters;
 
 namespace StudioWhy.Terraform.Plugin.Annotations.Attributes;
 
@@ -19,32 +18,5 @@ public class TerraformTypeOverrideAttribute : MessagePackFormatterAttribute
         TerraformType = terraformType;
     }
 
-    required public Type TerraformType { get; init; }
-}
-
-/// <summary>
-/// <inheritdoc/>
-/// </summary>
-[AttributeUsage(ValidAttributeTargets)]
-public class TerraformTypeOverrideAttribute<TTerraformType> : TerraformTypeOverrideAttribute
-{
-    [SetsRequiredMembers]
-    public TerraformTypeOverrideAttribute(Type messagePackFormatterType)
-        : base(typeof(TTerraformType), messagePackFormatterType)
-    {
-    }
-}
-
-/// <summary>
-/// <inheritdoc/>
-/// </summary>
-[AttributeUsage(ValidAttributeTargets)]
-public class TerraformTypeOverrideAttribute<TTerraformType, TFormatterType> : TerraformTypeOverrideAttribute
-    where TFormatterType : IMessagePackFormatter
-{
-    [SetsRequiredMembers]
-    public TerraformTypeOverrideAttribute()
-        : base(typeof(TTerraformType), typeof(TFormatterType))
-    {
-    }
+    public required Type TerraformType { get; init; }
 }
