@@ -13,8 +13,6 @@ public sealed class ComputedStringValueFormatter<TWriteBuffer, TReadBuffer> : IM
     where TWriteBuffer : struct, IWriteBuffer, allows ref struct
     where TReadBuffer : struct, IReadBuffer, allows ref struct
 {
-    private const sbyte UnknownExtensionTypeCode = 0;
-
     private IMessagePackFormatter<TWriteBuffer, TReadBuffer, string?>? _stringFormatter;
 
     private static ReadOnlySpan<byte> UnknownExtensionPayload => new byte[] { 0 };
@@ -31,7 +29,7 @@ public sealed class ComputedStringValueFormatter<TWriteBuffer, TReadBuffer> : IM
     {
         if (value is null)
         {
-            buffer.WriteExtHeader(UnknownExtensionTypeCode, UnknownExtensionPayload.Length);
+            buffer.WriteExtHeader(UnknownValueMarker.ExtensionTypeCode, UnknownExtensionPayload.Length);
             buffer.WriteRaw(UnknownExtensionPayload);
             return;
         }
@@ -47,7 +45,7 @@ public sealed class ComputedStringValueFormatter<TWriteBuffer, TReadBuffer> : IM
             return;
         }
 
-        if (buffer.TryReadExtHeader(UnknownExtensionTypeCode, out int length))
+        if (buffer.TryReadExtHeader(UnknownValueMarker.ExtensionTypeCode, out int length))
         {
             if (length > buffer.BytesRemaining)
             {

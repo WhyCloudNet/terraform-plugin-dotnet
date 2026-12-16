@@ -1,6 +1,0 @@
-# These fixtures break MessagePack's rules on purpose: the tests check that the plugin rejects or ignores them.
-[Schemas/Types/TestMissingAttrObjectResource.cs]
-dotnet_diagnostic.MsgPack101.severity = none
-
-[Schemas/VersionedSchemaExample.cs]
-dotnet_diagnostic.MsgPack110.severity = none

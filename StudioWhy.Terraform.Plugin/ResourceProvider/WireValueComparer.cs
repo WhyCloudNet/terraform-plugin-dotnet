@@ -19,6 +19,8 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 internal sealed class WireValueComparer
 {
     private const string StringKeyPrefix = "s:";
+    private const string NoFormatterMessageStart = "Type '";
+    private const string NoFormatterMessageMiddle = "' is not found in ";
 
     private static readonly MethodInfo SerializeMethod = typeof(IDynamicValueSerializer).GetMethod(nameof(IDynamicValueSerializer.SerializeMsgPack))
         ?? throw new InvalidOperationException($"{nameof(IDynamicValueSerializer)} has no {nameof(IDynamicValueSerializer.SerializeMsgPack)} method.");
@@ -60,13 +62,24 @@ internal sealed class WireValueComparer
         {
             return Canonicalize(declaredType, terraformType, first) == Canonicalize(declaredType, terraformType, second);
         }
-        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException or InvalidOperationException)
+        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException || IsNoFormatterFailure(exception.InnerException))
         {
-            // No formatter can write this type on its own (for example, its formatter is set on the property only). MessagePack 4
-            // reports a type that no factory serves with an InvalidOperationException.
+            // No formatter can write this type on its own (for example, its formatter is set on the property only).
             _typesWithoutWireForm.TryAdd(declaredType, true);
             return first.Equals(second);
         }
+    }
+
+    /// <summary>
+    /// Tells whether an exception is MessagePack 4's report of a type that no formatter serves: an <see cref="InvalidOperationException"/>
+    /// whose message is "Type '&lt;name&gt;' is not found in &lt;resolver&gt; (TWriteBuffer: ...". Any other <see cref="InvalidOperationException"/>,
+    /// such as one a formatter throws, is not matched.
+    /// </summary>
+    private static bool IsNoFormatterFailure(Exception? exception)
+    {
+        return exception is InvalidOperationException
+            && exception.Message.StartsWith(NoFormatterMessageStart, StringComparison.Ordinal)
+            && exception.Message.Contains(NoFormatterMessageMiddle, StringComparison.Ordinal);
     }
 
     private static bool IsSimple(object value)

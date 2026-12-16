@@ -22,6 +22,7 @@ internal class ComputedStringValueFormatter_Tests
     private const string LongTextHex = "D9206161616161616161616161616161616161616161616161616161616161616161";
     private const string LongerUnknownHex = "C702000102";
     private const string OtherExtensionHex = "D40500";
+    private const string TruncatedUnknownHex = "C7050001";
     private const int LongTextLength = 32;
 
     private const string HolderHeaderHex = "91";
@@ -77,6 +78,12 @@ internal class ComputedStringValueFormatter_Tests
     public void Deserialize_ForAnUnknownExtensionWithALongerPayload_ReturnsNull()
     {
         Assert.That(Read(Convert.FromHexString(LongerUnknownHex)), Is.Null);
+    }
+
+    [Test]
+    public void Deserialize_ForAnUnknownExtensionLongerThanTheDataThatIsLeft_Throws()
+    {
+        Assert.Throws<MessagePackSerializationException>(() => Read(Convert.FromHexString(TruncatedUnknownHex)));
     }
 
     [Test]

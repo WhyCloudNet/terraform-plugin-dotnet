@@ -11,7 +11,6 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// </summary>
 internal static class PlanContextFactory
 {
-    private const sbyte UnknownExtensionTypeCode = 0;
     private const string NoConfigMessage = "The plan request carried no configuration.";
 
     /// <summary>
@@ -85,7 +84,7 @@ internal static class PlanContextFactory
             // The whole extension is read, header and payload, so that the next attribute starts in the right place.
             (sbyte typeCode, int length) = reader.ReadExtHeader();
             reader.ReadRaw(length);
-            return typeCode == UnknownExtensionTypeCode ? ConfigValueState.Unknown : ConfigValueState.Known;
+            return typeCode == UnknownValueMarker.ExtensionTypeCode ? ConfigValueState.Unknown : ConfigValueState.Known;
         }
 
         reader.Skip();

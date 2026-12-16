@@ -1,4 +1,5 @@
 using MessagePack;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
@@ -9,8 +10,6 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// </summary>
 internal static class UnknownValueRemover
 {
-    private const sbyte UnknownExtensionTypeCode = 0;
-
     /// <summary>
     /// Tells whether the state holds an unknown value anywhere.
     /// </summary>
@@ -63,7 +62,7 @@ internal static class UnknownValueRemover
                 // Read the whole extension, header and payload, so that a longer payload is not read as MessagePack values.
                 (sbyte typeCode, int length) = reader.ReadExtHeader();
                 reader.ReadRaw(length);
-                return typeCode == UnknownExtensionTypeCode;
+                return typeCode == UnknownValueMarker.ExtensionTypeCode;
 
             case MessagePackType.Map:
                 int mapLength = reader.ReadMapHeader();
@@ -98,7 +97,7 @@ internal static class UnknownValueRemover
             case MessagePackType.Extension:
                 (sbyte extensionTypeCode, int extensionLength) = reader.ReadExtHeader();
                 byte[] payload = reader.ReadRaw(extensionLength);
-                if (extensionTypeCode == UnknownExtensionTypeCode)
+                if (extensionTypeCode == UnknownValueMarker.ExtensionTypeCode)
                 {
                     writer.WriteNil();
                 }
