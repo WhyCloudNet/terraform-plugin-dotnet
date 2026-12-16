@@ -1,0 +1,96 @@
+# Build the versioned package set without publishing it (#19). A tag v* builds the release and attaches
+# the packages to the Gitea release for that tag. workflow_dispatch is the dry run: the same build, test
+# and pack, with the packages kept only as workflow artifacts. Publishing to a registry is a separate,
+# human-only step, so nothing here pushes a package or reads a publish token, and no secret is used.
+# The job token checks the repo out and, on a tag only, attaches the files to the release.
+# Versions come from Nerdbank.GitVersioning and version.json. The default branch and v* tags are public
+# release refs, so their packages carry no -g<hash> suffix.
+name: StudioWhy.Terraform.Plugin Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-pack:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional&Category!=Terraform
+      PACKAGE_DIR: ${{ github.workspace }}/artifacts/packages
+      PACKAGE_IDS: StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing
+    outputs:
+      version: ${{ steps.check-versions.outputs.version }}
+    steps:
+      - name: Check out
+        uses: https://gitea.com/actions/checkout@v7.0.1
+        with:
+          # Nerdbank.GitVersioning counts commits since version.json changed, so it needs the full history.
+          fetch-depth: 0
+          token: ${{ gitea.token }}
+
+      - name: Set up .NET 11
+        uses: act/common/dotnet/dotnet-install@master
+        with:
+          channel: "11.0"
+
+      - name: Build
+        run: dotnet build StudioWhy.Terraform.Plugin.slnx -c Release -p:ContinuousIntegrationBuild=true --nologo
+
+      - name: Run the unit tests
+        run: dotnet test StudioWhy.Terraform.Plugin.slnx -c Release --no-build --filter "$UNIT_FILTER" --nologo
+
+      - name: Pack
+        run: |
+          for project in ${PACKAGE_IDS:?}; do
+            dotnet pack "$project/$project.csproj" -c Release --no-build --nologo --output "$PACKAGE_DIR" \
+              -p:ContinuousIntegrationBuild=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
+          done
+          ls -l "$PACKAGE_DIR"
+
+      - name: Check the package versions
+        id: check-versions
+        run: bash .gitea/scripts/check-package-versions.sh
+
+      - name: Check that a new class library restores and builds against the packages
+        env:
+          VERSION: ${{ steps.check-versions.outputs.version }}
+        run: bash .gitea/scripts/check-package-consumer.sh
+
+      - name: Upload the packages
+        uses: https://gitea.com/actions/upload-artifact@v7.0.2
+        with:
+          name: packages-${{ steps.check-versions.outputs.version }}
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+          if-no-files-found: error
+
+  attach-to-release:
+    name: Attach the packages to the release
+    needs: build-and-pack
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the packages
+        uses: https://gitea.com/actions/download-artifact@v8.0.2
+        with:
+          name: packages-${{ needs.build-and-pack.outputs.version }}
+          path: packages
+
+      - name: Attach the packages to the release for ${{ github.ref_name }}
+        uses: https://gitea.com/actions/gitea-release-action@v1.3.7
+        with:
+          token: ${{ gitea.token }}
+          tag_name: ${{ github.ref_name }}
+          files: |
+            packages/*.nupkg
+            packages/*.snupkg
