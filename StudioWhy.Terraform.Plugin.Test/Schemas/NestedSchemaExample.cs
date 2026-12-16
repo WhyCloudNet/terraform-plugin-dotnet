@@ -19,6 +19,6 @@ internal class NestedSchemaExample
 
     [Key("overridden")]
     [System.ComponentModel.Description("Overridden to a string.")]
-    [TerraformTypeOverride(typeof(string), typeof(ComputedStringValueFormatter))]
+    [TerraformTypeOverride(typeof(ComputedStringValueFormatter), TerraformType = typeof(string))]
     public TestObjectNoOptionalAttributes Overridden { get; set; }
 }

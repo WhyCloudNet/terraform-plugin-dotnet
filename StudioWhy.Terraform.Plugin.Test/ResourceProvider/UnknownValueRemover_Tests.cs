@@ -1,5 +1,4 @@
 using System;
-using System.Buffers;
 using MessagePack;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
@@ -28,10 +27,10 @@ internal class UnknownValueRemover_Tests
         byte[] state = Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(FirstKey);
+            writer.WriteString(FirstKey);
             WriteUnknown(ref writer);
-            writer.Write(SecondKey);
-            writer.Write(Text);
+            writer.WriteString(SecondKey);
+            writer.WriteString(Text);
         });
 
         byte[] result = UnknownValueRemover.ReplaceWithNull(state);
@@ -39,10 +38,10 @@ internal class UnknownValueRemover_Tests
         Assert.That(result, Is.EqualTo(Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(FirstKey);
+            writer.WriteString(FirstKey);
             writer.WriteNil();
-            writer.Write(SecondKey);
-            writer.Write(Text);
+            writer.WriteString(SecondKey);
+            writer.WriteString(Text);
         })));
     }
 
@@ -52,14 +51,14 @@ internal class UnknownValueRemover_Tests
         byte[] state = Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(SecondKey);
+            writer.WriteString(SecondKey);
             writer.WriteArrayHeader(3);
-            writer.Write(Text);
+            writer.WriteString(Text);
             WriteUnknown(ref writer);
-            writer.Write(Number);
-            writer.Write(ThirdKey);
+            writer.WriteInt32(Number);
+            writer.WriteString(ThirdKey);
             writer.WriteMapHeader(1);
-            writer.Write(FirstKey);
+            writer.WriteString(FirstKey);
             WriteUnknown(ref writer);
         });
 
@@ -69,14 +68,14 @@ internal class UnknownValueRemover_Tests
         Assert.That(result, Is.EqualTo(Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(SecondKey);
+            writer.WriteString(SecondKey);
             writer.WriteArrayHeader(3);
-            writer.Write(Text);
+            writer.WriteString(Text);
             writer.WriteNil();
-            writer.Write(Number);
-            writer.Write(ThirdKey);
+            writer.WriteInt32(Number);
+            writer.WriteString(ThirdKey);
             writer.WriteMapHeader(1);
-            writer.Write(FirstKey);
+            writer.WriteString(FirstKey);
             writer.WriteNil();
         })));
     }
@@ -87,7 +86,7 @@ internal class UnknownValueRemover_Tests
         byte[] state = Write((ref MessagePackWriter writer) =>
         {
             writer.WriteArrayHeader(1);
-            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, new byte[] { 1, 2 }));
+            WriteExtension(ref writer, OtherTypeCode, new byte[] { 1, 2 });
         });
 
         byte[] result = UnknownValueRemover.ReplaceWithNull(state);
@@ -101,8 +100,8 @@ internal class UnknownValueRemover_Tests
         byte[] state = Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(1);
-            writer.Write(FirstKey);
-            writer.Write(Text);
+            writer.WriteString(FirstKey);
+            writer.WriteString(Text);
         });
 
         byte[] result = UnknownValueRemover.ReplaceWithNull(state);
@@ -124,8 +123,8 @@ internal class UnknownValueRemover_Tests
         byte[] state = Write((ref MessagePackWriter writer) =>
         {
             writer.WriteArrayHeader(2);
-            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
-            writer.Write(Text);
+            WriteExtension(ref writer, OtherTypeCode, LongPayload());
+            writer.WriteString(Text);
         });
 
         Assert.That(UnknownValueRemover.ContainsUnknown(state), Is.False);
@@ -141,9 +140,9 @@ internal class UnknownValueRemover_Tests
         Assert.That(result, Is.EqualTo(Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(FirstKey);
-            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
-            writer.Write(SecondKey);
+            writer.WriteString(FirstKey);
+            WriteExtension(ref writer, OtherTypeCode, LongPayload());
+            writer.WriteString(SecondKey);
             writer.WriteNil();
         })));
     }
@@ -173,24 +172,35 @@ internal class UnknownValueRemover_Tests
         return Write((ref MessagePackWriter writer) =>
         {
             writer.WriteMapHeader(2);
-            writer.Write(FirstKey);
-            writer.WriteExtensionFormat(new ExtensionResult(OtherTypeCode, LongPayload()));
-            writer.Write(SecondKey);
+            writer.WriteString(FirstKey);
+            WriteExtension(ref writer, OtherTypeCode, LongPayload());
+            writer.WriteString(SecondKey);
             WriteUnknown(ref writer);
         });
     }
 
     private static void WriteUnknown(ref MessagePackWriter writer)
     {
-        writer.WriteExtensionFormat(new ExtensionResult(UnknownTypeCode, new byte[1]));
+        WriteExtension(ref writer, UnknownTypeCode, new byte[1]);
     }
 
     private static byte[] Write(WriteState write)
     {
-        ArrayBufferWriter<byte> buffer = new();
-        MessagePackWriter writer = new(buffer);
-        write(ref writer);
-        writer.Flush();
-        return buffer.WrittenSpan.ToArray();
+        MessagePackWriter writer = default;
+        try
+        {
+            write(ref writer);
+            return writer.ToArray();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
+    }
+
+    private static void WriteExtension(ref MessagePackWriter writer, sbyte typeCode, byte[] payload)
+    {
+        writer.WriteExtHeader(typeCode, payload.Length);
+        writer.WriteRaw(payload);
     }
 }

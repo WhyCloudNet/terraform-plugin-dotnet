@@ -41,7 +41,7 @@ public class LifecycleResource
 
     [Key("triggers")]
     [RequiresReplace]
-    [TerraformTypeOverride(typeof(Dictionary<string, string>), typeof(NullableWrappedValueFormatter<Dictionary<string, string>>))]
+    [TerraformTypeOverride(typeof(WrappedValueFormatterFactory), TerraformType = typeof(Dictionary<string, string>))]
     [Description("An optional map inside a wrapper, like Variable<T>. Changing its contents replaces the resource.")]
     public WrappedValue<Dictionary<string, string>>? Triggers { get; set; }
 

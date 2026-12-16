@@ -1,5 +1,5 @@
-using System.Buffers;
 using MessagePack;
+using StudioWhy.Terraform.Plugin.Serialization;
 
 namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 
@@ -10,8 +10,6 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 /// </summary>
 internal static class UnknownValueRemover
 {
-    private const sbyte UnknownExtensionTypeCode = 0;
-
     /// <summary>
     /// Tells whether the state holds an unknown value anywhere.
     /// </summary>
@@ -20,7 +18,14 @@ internal static class UnknownValueRemover
     public static bool ContainsUnknown(ReadOnlyMemory<byte> state)
     {
         MessagePackReader reader = new MessagePackReader(state);
-        return ContainsUnknown(ref reader);
+        try
+        {
+            return ContainsUnknown(ref reader);
+        }
+        finally
+        {
+            reader.Dispose();
+        }
     }
 
     /// <summary>
@@ -35,12 +40,18 @@ internal static class UnknownValueRemover
             return state;
         }
 
-        ArrayBufferWriter<byte> buffer = new ArrayBufferWriter<byte>();
-        MessagePackWriter writer = new MessagePackWriter(buffer);
+        MessagePackWriter writer = default;
         MessagePackReader reader = new MessagePackReader(state);
-        CopyNext(ref reader, ref writer);
-        writer.Flush();
-        return buffer.WrittenSpan.ToArray();
+        try
+        {
+            CopyNext(ref reader, ref writer);
+            return writer.ToArray();
+        }
+        finally
+        {
+            reader.Dispose();
+            writer.Dispose();
+        }
     }
 
     private static bool ContainsUnknown(ref MessagePackReader reader)
@@ -49,8 +60,9 @@ internal static class UnknownValueRemover
         {
             case MessagePackType.Extension:
                 // Read the whole extension, header and payload, so that a longer payload is not read as MessagePack values.
-                ExtensionResult extension = reader.ReadExtensionFormat();
-                return extension.TypeCode == UnknownExtensionTypeCode;
+                (sbyte typeCode, int length) = reader.ReadExtHeader();
+                reader.ReadRaw(length);
+                return typeCode == UnknownValueMarker.ExtensionTypeCode;
 
             case MessagePackType.Map:
                 int mapLength = reader.ReadMapHeader();
@@ -83,14 +95,16 @@ internal static class UnknownValueRemover
         switch (reader.NextMessagePackType)
         {
             case MessagePackType.Extension:
-                ExtensionResult extension = reader.ReadExtensionFormat();
-                if (extension.TypeCode == UnknownExtensionTypeCode)
+                (sbyte extensionTypeCode, int extensionLength) = reader.ReadExtHeader();
+                byte[] payload = reader.ReadRaw(extensionLength);
+                if (extensionTypeCode == UnknownValueMarker.ExtensionTypeCode)
                 {
                     writer.WriteNil();
                 }
                 else
                 {
-                    writer.WriteExtensionFormat(extension);
+                    writer.WriteExtHeader(extensionTypeCode, extensionLength);
+                    writer.WriteRaw(payload);
                 }
 
                 break;

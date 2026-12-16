@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using MessagePack;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
@@ -64,7 +65,7 @@ internal class RequiresReplaceDetector_Tests
     [SetUp]
     public void SetUp()
     {
-        _detector = new RequiresReplaceDetector<ReplaceTestObject>(new TerraformAttributeResolver(), new DefaultDynamicValueSerializer());
+        _detector = new RequiresReplaceDetector<ReplaceTestObject>(new TerraformAttributeResolver(), new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() }));
     }
 
     [Test]

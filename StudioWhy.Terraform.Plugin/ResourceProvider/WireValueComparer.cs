@@ -1,4 +1,3 @@
-using System.Buffers;
 using System.Collections.Concurrent;
 using System.Reflection;
 using MessagePack;
@@ -20,6 +19,8 @@ namespace StudioWhy.Terraform.Plugin.ResourceProvider;
 internal sealed class WireValueComparer
 {
     private const string StringKeyPrefix = "s:";
+    private const string NoFormatterMessageStart = "Type '";
+    private const string NoFormatterMessageMiddle = "' is not found in ";
 
     private static readonly MethodInfo SerializeMethod = typeof(IDynamicValueSerializer).GetMethod(nameof(IDynamicValueSerializer.SerializeMsgPack))
         ?? throw new InvalidOperationException($"{nameof(IDynamicValueSerializer)} has no {nameof(IDynamicValueSerializer.SerializeMsgPack)} method.");
@@ -57,16 +58,52 @@ internal sealed class WireValueComparer
             return first.Equals(second);
         }
 
-        try
-        {
-            return Canonicalize(declaredType, terraformType, first) == Canonicalize(declaredType, terraformType, second);
-        }
-        catch (TargetInvocationException exception) when (exception.InnerException is MessagePackSerializationException)
+        byte[]? firstBytes = TrySerialize(declaredType, first);
+        byte[]? secondBytes = firstBytes is null ? null : TrySerialize(declaredType, second);
+        if (firstBytes is null || secondBytes is null)
         {
             // No formatter can write this type on its own (for example, its formatter is set on the property only).
             _typesWithoutWireForm.TryAdd(declaredType, true);
             return first.Equals(second);
         }
+
+        return Canonicalize(terraformType, firstBytes) == Canonicalize(terraformType, secondBytes);
+    }
+
+    /// <summary>
+    /// Tells whether an exception is MessagePack 4's report of a type that no formatter serves: an <see cref="InvalidOperationException"/>
+    /// whose message is "Type '&lt;name&gt;' is not found in &lt;resolver&gt; (TWriteBuffer: ...". Any other <see cref="InvalidOperationException"/>,
+    /// such as one a formatter throws, is not matched.
+    /// </summary>
+    private static bool IsNoFormatterFailure(InvalidOperationException exception)
+    {
+        return exception.Message.StartsWith(NoFormatterMessageStart, StringComparison.Ordinal)
+            && exception.Message.Contains(NoFormatterMessageMiddle, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Writes a value with the serializer, by its declared type. The reflected call does not wrap what the serializer throws,
+    /// so an exception that is not a missing formatter reaches the caller as it was thrown.
+    /// </summary>
+    /// <returns>The bytes, or null when no formatter can write the declared type on its own.</returns>
+    private byte[]? TrySerialize(Type declaredType, object value)
+    {
+        object? result;
+        try
+        {
+            result = SerializeMethod.MakeGenericMethod(declaredType).Invoke(_serializer, BindingFlags.DoNotWrapExceptions, null, new[] { value }, null);
+        }
+        catch (MessagePackSerializationException)
+        {
+            return null;
+        }
+        catch (InvalidOperationException exception) when (IsNoFormatterFailure(exception))
+        {
+            return null;
+        }
+
+        return result as byte[]
+            ?? throw new InvalidOperationException($"The serializer returned no bytes for a value of type {declaredType.Name}.");
     }
 
     private static bool IsSimple(object value)
@@ -109,12 +146,11 @@ internal sealed class WireValueComparer
                 return "[" + string.Join(",", items) + "]";
 
             case MessagePackType.Extension:
-                ExtensionResult extension = reader.ReadExtensionFormat();
-                return $"ext{extension.TypeCode}:{Convert.ToHexString(extension.Data.ToArray())}";
+                (sbyte typeCode, int length) = reader.ReadExtHeader();
+                return $"ext{typeCode}:{Convert.ToHexString(reader.ReadRaw(length))}";
 
             default:
-                ReadOnlySequence<byte> raw = reader.ReadRaw();
-                return Convert.ToHexString(raw.ToArray());
+                return Convert.ToHexString(reader.ReadRaw());
         }
     }
 
@@ -139,11 +175,16 @@ internal sealed class WireValueComparer
         };
     }
 
-    private string Canonicalize(Type declaredType, TerraformType? terraformType, object value)
+    private static string Canonicalize(TerraformType? terraformType, byte[] bytes)
     {
-        byte[] bytes = SerializeMethod.MakeGenericMethod(declaredType).Invoke(_serializer, new[] { value }) as byte[]
-            ?? throw new InvalidOperationException($"The serializer returned no bytes for a value of type {declaredType.Name}.");
         MessagePackReader reader = new MessagePackReader(bytes);
-        return CanonicalizeNext(ref reader, terraformType);
+        try
+        {
+            return CanonicalizeNext(ref reader, terraformType);
+        }
+        finally
+        {
+            reader.Dispose();
+        }
     }
 }

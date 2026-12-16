@@ -41,7 +41,6 @@ internal class VersionedSchemaExample
     [Obsolete("Use described instead.")]
     public string Old { get; set; }
 
-    [Key("ignored")]
     [System.ComponentModel.Description("Never in the schema.")]
     [IgnoreMember]
     public string Ignored { get; set; }

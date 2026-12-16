@@ -45,7 +45,7 @@ internal class ResourceProviderHostUpgrade_Tests
         """;
 
     private readonly ProtocolVersion _version;
-    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer();
+    private readonly IDynamicValueSerializer _serializer = new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() });
 
     public ResourceProviderHostUpgrade_Tests(ProtocolVersion version)
     {
@@ -163,7 +163,7 @@ internal class ResourceProviderHostUpgrade_Tests
 
     private static IResourceUpgrader<ReplaceTestObject> DefaultUpgrader()
     {
-        return new DefaultResourceUpgrader<ReplaceTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
+        return new DefaultResourceUpgrader<ReplaceTestObject>(new DefaultDynamicValueSerializer(new MessagePackFormatterFactory[] { new WrappedValueFormatterFactory() }), new TerraformAttributeResolver());
     }
 
     private async Task<byte[]> UpgradeAsync(long version, string stateJson, IResourceUpgrader<ReplaceTestObject> upgrader)

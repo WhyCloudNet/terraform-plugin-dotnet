@@ -127,8 +127,9 @@ internal class TerraformAttributeResolver_Tests
         Assert.That(_resolver.GetTerraformTypeOverride(Property(nameof(ResolverExample.Plain))), Is.Null);
     }
 
+    // Without MessagePackObject: the MessagePack 4 source generator would refuse the member without a key at compile time,
+    // and the resolver does not need the attribute.
     [SchemaVersion(ExampleSchemaVersion)]
-    [MessagePackObject]
     internal class ResolverExample
     {
         [Key(ExampleKey)]
@@ -163,7 +164,7 @@ internal class TerraformAttributeResolver_Tests
         public string Old { get; set; }
 
         [Key("overridden")]
-        [TerraformTypeOverride(typeof(string), typeof(ComputedStringValueFormatter))]
+        [TerraformTypeOverride(typeof(ComputedStringValueFormatter), TerraformType = typeof(string))]
         public string Overridden { get; set; }
     }
 

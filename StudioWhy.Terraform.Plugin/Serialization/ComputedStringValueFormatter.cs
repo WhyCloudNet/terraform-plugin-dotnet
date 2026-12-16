@@ -1,34 +1,22 @@
-﻿using System.Text;
-using MessagePack;
-using MessagePack.Formatters;
+﻿using MessagePack;
 
 namespace StudioWhy.Terraform.Plugin.Serialization;
 
-public class ComputedStringValueFormatter : IMessagePackFormatter<string?>
+/// <summary>
+/// Serves <see cref="ComputedStringValueFormatter{TWriteBuffer, TReadBuffer}"/> for <see cref="string"/>, so that
+/// <c>[Computed(typeof(ComputedStringValueFormatter))]</c> and <c>[MessagePackFormatter(typeof(ComputedStringValueFormatter))]</c>
+/// name it without its buffer type parameters. The MessagePack source generator adds the overload that takes the buffer types.
+/// Name it on a member only: in a resolver chain it would serve every string, its own inner string formatter included.
+/// </summary>
+public sealed partial class ComputedStringValueFormatter : MessagePackFormatterFactory
 {
-    public string? Deserialize(ref MessagePackReader reader, MessagePackSerializerOptions options)
+    public override object? CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
     {
-        if (reader.TryReadNil())
+        if (type == typeof(string))
         {
-            return null;
-        }
-        else if (reader.NextMessagePackType == MessagePackType.Extension && reader.TryReadExtensionFormatHeader(out var extHeader) && extHeader.TypeCode == 0)
-        {
-            reader.Skip();
-            return null;
+            return new ComputedStringValueFormatter<TWriteBuffer, TReadBuffer>();
         }
 
-        return reader.ReadString();
-    }
-
-    public void Serialize(ref MessagePackWriter writer, string? value, MessagePackSerializerOptions options)
-    {
-        if (value == null)
-        {
-            writer.WriteExtensionFormat(new ExtensionResult(0, new byte[1]));
-            return;
-        }
-
-        writer.WriteString(Encoding.UTF8.GetBytes(value));
+        return null;
     }
 }
