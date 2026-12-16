@@ -55,11 +55,11 @@ internal class DataSourceProviderHost_Tests
     }
 
     [Test]
-    public void ReadDataSource_WithAnEmptyConfig_ThrowsAnArgumentException()
+    public async Task ReadDataSource_WithAnEmptyConfig_ThrowsAnArgumentException()
     {
-        ArgumentException exception = Assert.ThrowsAsync<ArgumentException>(() => _host.ReadDataSourceAsync(WirePayload.Empty));
-
-        Assert.That(exception.Message, Does.StartWith(EitherPayloadMessage));
+        await Assert.ThatAsync(
+            () => _host.ReadDataSourceAsync(WirePayload.Empty),
+            Throws.TypeOf<ArgumentException>().With.Message.StartWith(EitherPayloadMessage));
     }
 
     [Test]

@@ -66,13 +66,12 @@ internal class ProviderConfigurationHost_Tests
     }
 
     [Test]
-    public void ConfigureProvider_WhenTheConfiguratorFails_FaultsWithTheProviderException()
+    public async Task ConfigureProvider_WhenTheConfiguratorFails_FaultsWithTheProviderException()
     {
         _backend.Failure = new TerraformResourceProviderException(ProtocolTestData.ProviderFailureMessage);
 
-        TerraformResourceProviderException exception = Assert.ThrowsAsync<TerraformResourceProviderException>(
-            () => _host.ConfigureProviderAsync(WirePayload.OfMsgpack(new ProtocolTestObject { Name = ProtocolTestData.PlannedName })));
-
-        Assert.That(exception.Message, Is.EqualTo(ProtocolTestData.ProviderFailureMessage));
+        await Assert.ThatAsync(
+            () => _host.ConfigureProviderAsync(WirePayload.OfMsgpack(new ProtocolTestObject { Name = ProtocolTestData.PlannedName })),
+            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ProtocolTestData.ProviderFailureMessage));
     }
 }

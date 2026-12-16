@@ -102,12 +102,11 @@ internal class DefaultResourceUpgrader_Tests
     [TestCase(NewerSchemaVersion)]
     [TestCase(UnknownSchemaVersion)]
     [TestCase(NegativeSchemaVersion)]
-    public void UpgradeResourceStateAsync_ForAVersionTheProviderDoesNotSupport_ThrowsWithTheTypeAndBothVersions(long storedVersion)
+    public async Task UpgradeResourceStateAsync_ForAVersionTheProviderDoesNotSupport_ThrowsWithTheTypeAndBothVersions(long storedVersion)
     {
-        TerraformResourceProviderException exception = Assert.ThrowsAsync<TerraformResourceProviderException>(
-            async () => await _upgrader.UpgradeResourceStateAsync(storedVersion, Bytes(CurrentJson)));
-
-        Assert.That(exception.Message, Is.EqualTo(ExpectedUnknownVersionMessage(nameof(ProtocolTestObject), storedVersion, CurrentSchemaVersion)));
+        await Assert.ThatAsync(
+            async () => await _upgrader.UpgradeResourceStateAsync(storedVersion, Bytes(CurrentJson)),
+            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ExpectedUnknownVersionMessage(nameof(ProtocolTestObject), storedVersion, CurrentSchemaVersion)));
     }
 
     [Test]
@@ -121,22 +120,21 @@ internal class DefaultResourceUpgrader_Tests
     }
 
     [Test]
-    public void UpgradeResourceStateAsync_ForATypeWithoutASchemaVersionAndANewerVersion_Throws()
+    public async Task UpgradeResourceStateAsync_ForATypeWithoutASchemaVersionAndANewerVersion_Throws()
     {
         DefaultResourceUpgrader<UnversionedTestObject> upgrader = new DefaultResourceUpgrader<UnversionedTestObject>(new DefaultDynamicValueSerializer(), new TerraformAttributeResolver());
 
-        TerraformResourceProviderException exception = Assert.ThrowsAsync<TerraformResourceProviderException>(
-            async () => await upgrader.UpgradeResourceStateAsync(UnversionedNewerSchemaVersion, Bytes(CurrentJson)));
-
-        Assert.That(exception.Message, Is.EqualTo(ExpectedUnknownVersionMessage(nameof(UnversionedTestObject), UnversionedNewerSchemaVersion, UnversionedCurrentSchemaVersion)));
+        await Assert.ThatAsync(
+            async () => await upgrader.UpgradeResourceStateAsync(UnversionedNewerSchemaVersion, Bytes(CurrentJson)),
+            Throws.TypeOf<TerraformResourceProviderException>().With.Message.EqualTo(ExpectedUnknownVersionMessage(nameof(UnversionedTestObject), UnversionedNewerSchemaVersion, UnversionedCurrentSchemaVersion)));
     }
 
     [Test]
-    public void UpgradeResourceStateAsync_ForJsonThatIsNull_ThrowsInvalidOperation()
+    public async Task UpgradeResourceStateAsync_ForJsonThatIsNull_ThrowsInvalidOperation()
     {
-        InvalidOperationException exception = Assert.ThrowsAsync<InvalidOperationException>(() => _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes("null")));
-
-        Assert.That(exception.Message, Is.EqualTo("Invalid Json provided"));
+        await Assert.ThatAsync(
+            () => _upgrader.UpgradeResourceStateAsync(CurrentSchemaVersion, Bytes("null")),
+            Throws.TypeOf<InvalidOperationException>().With.Message.EqualTo("Invalid Json provided"));
     }
 
     [Test]

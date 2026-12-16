@@ -435,12 +435,13 @@ internal class ProviderService_Tests
     }
 
     [TestCaseSource(nameof(UnsupportedRpcs))]
-    public void UnsupportedRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
+    public async Task UnsupportedRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
     {
-        RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
-
-        Assert.That(exception.StatusCode, Is.EqualTo(StatusCode.Unimplemented));
-        Assert.That(exception.Status.Detail, Is.EqualTo(expectedDetail));
+        await Assert.ThatAsync(
+            () => _protocol.CallUnsupportedRpcAsync(rpc),
+            Throws.TypeOf<RpcException>()
+                .With.Property(nameof(RpcException.StatusCode)).EqualTo(StatusCode.Unimplemented)
+                .And.Property(nameof(RpcException.Status)).Property(nameof(Status.Detail)).EqualTo(expectedDetail));
     }
 
     [Test]

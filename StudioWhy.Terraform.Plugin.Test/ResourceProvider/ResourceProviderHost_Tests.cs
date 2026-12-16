@@ -62,17 +62,17 @@ internal class ResourceProviderHost_Tests
     }
 
     [Test]
-    public void ReadResource_WithAnEmptyState_ThrowsAnArgumentException()
+    public async Task ReadResource_WithAnEmptyState_ThrowsAnArgumentException()
     {
-        ArgumentException exception = Assert.ThrowsAsync<ArgumentException>(() => _host.ReadResourceAsync(WirePayload.Empty));
-
-        Assert.That(exception.Message, Does.StartWith(EitherPayloadMessage));
+        await Assert.ThatAsync(
+            () => _host.ReadResourceAsync(WirePayload.Empty),
+            Throws.TypeOf<ArgumentException>().With.Message.StartWith(EitherPayloadMessage));
     }
 
     [Test]
-    public void ReadResource_WithJsonThatIsNull_ThrowsInvalidOperation()
+    public async Task ReadResource_WithJsonThatIsNull_ThrowsInvalidOperation()
     {
-        Assert.ThrowsAsync<InvalidOperationException>(() => _host.ReadResourceAsync(WirePayload.OfJson("null")));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _host.ReadResourceAsync(WirePayload.OfJson("null")));
     }
 
     [Test]
@@ -137,12 +137,11 @@ internal class ResourceProviderHost_Tests
     }
 
     [Test]
-    public void ApplyResourceChange_WithAnEmptyPlannedState_ThrowsAnArgumentException()
+    public async Task ApplyResourceChange_WithAnEmptyPlannedState_ThrowsAnArgumentException()
     {
-        ArgumentException exception = Assert.ThrowsAsync<ArgumentException>(
-            () => _host.ApplyResourceChangeAsync(WirePayload.OfMsgpack(null), WirePayload.Empty));
-
-        Assert.That(exception.Message, Does.StartWith(EitherPayloadMessage));
+        await Assert.ThatAsync(
+            () => _host.ApplyResourceChangeAsync(WirePayload.OfMsgpack(null), WirePayload.Empty),
+            Throws.TypeOf<ArgumentException>().With.Message.StartWith(EitherPayloadMessage));
     }
 
     [Test]
