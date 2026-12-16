@@ -43,9 +43,8 @@ public class LifecycleDataSourceProvider_Tests : LifecycleFixtureBase
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
         await File.WriteAllTextAsync(Path.Combine(terraform.WorkDir, "data.tf"), DataSourceConfig(UnknownId));
 
-        TerraformCommandException exception = Assert.ThrowsAsync<TerraformCommandException>(
-            async () => await terraform.PlanAsync());
-
-        Assert.That(exception.Output, Does.Contain($"No resource with the id {UnknownId} exists."));
+        await Assert.ThatAsync(
+            async () => await terraform.PlanAsync(),
+            Throws.TypeOf<TerraformCommandException>().With.Property(nameof(TerraformCommandException.Output)).Contains($"No resource with the id {UnknownId} exists."));
     }
 }

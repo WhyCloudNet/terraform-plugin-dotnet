@@ -593,10 +593,9 @@ public class LifecycleResourceProvider_Tests : LifecycleFixtureBase
         string config = ImportedConfig(InitialName, null);
         await WriteConfigAsync(terraform, config);
 
-        TerraformCommandException exception = Assert.ThrowsAsync<TerraformCommandException>(
-            async () => await terraform.ImportAsync(ImportedAddress, UnknownId));
-
-        Assert.That(exception.Output, Does.Contain($"No resource with the id {UnknownId} exists."));
+        await Assert.ThatAsync(
+            async () => await terraform.ImportAsync(ImportedAddress, UnknownId),
+            Throws.TypeOf<TerraformCommandException>().With.Property(nameof(TerraformCommandException.Output)).Contains($"No resource with the id {UnknownId} exists."));
     }
 
     [Test]

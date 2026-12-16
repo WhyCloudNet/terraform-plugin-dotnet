@@ -85,11 +85,12 @@ internal class Tfplugin6ProviderService_Tests
     [TestCase("UnlockState", UnsupportedUnlockState)]
     [TestCase("GetStates", UnsupportedGetStates)]
     [TestCase("DeleteState", UnsupportedDeleteState)]
-    public void StateStoreRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
+    public async Task StateStoreRpc_Called_ThrowsUnimplementedWithTheRpcName(string rpc, string expectedDetail)
     {
-        RpcException exception = Assert.ThrowsAsync<RpcException>(() => _protocol.CallUnsupportedRpcAsync(rpc));
-
-        Assert.That(exception.StatusCode, Is.EqualTo(StatusCode.Unimplemented));
-        Assert.That(exception.Status.Detail, Is.EqualTo(expectedDetail));
+        await Assert.ThatAsync(
+            () => _protocol.CallUnsupportedRpcAsync(rpc),
+            Throws.TypeOf<RpcException>()
+                .With.Property(nameof(RpcException.StatusCode)).EqualTo(StatusCode.Unimplemented)
+                .And.Property(nameof(RpcException.Status)).Property(nameof(Status.Detail)).EqualTo(expectedDetail));
     }
 }

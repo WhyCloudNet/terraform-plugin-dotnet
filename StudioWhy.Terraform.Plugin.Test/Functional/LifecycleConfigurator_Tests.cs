@@ -51,9 +51,8 @@ public class LifecycleConfigurator_Tests : LifecycleFixtureBase
         using ITerraformTestInstance terraform = await CreateTerraformAsync(configureProvider: false);
         await File.WriteAllTextAsync(Path.Combine(terraform.WorkDir, "provider.tf"), ProviderConfig(InvalidEndpoint) + DataSourceConfig());
 
-        TerraformCommandException exception = Assert.ThrowsAsync<TerraformCommandException>(
-            async () => await terraform.PlanAsync());
-
-        Assert.That(exception.Output, Does.Contain($"The endpoint {InvalidEndpoint} is not an https address."));
+        await Assert.ThatAsync(
+            async () => await terraform.PlanAsync(),
+            Throws.TypeOf<TerraformCommandException>().With.Property(nameof(TerraformCommandException.Output)).Contains($"The endpoint {InvalidEndpoint} is not an https address."));
     }
 }

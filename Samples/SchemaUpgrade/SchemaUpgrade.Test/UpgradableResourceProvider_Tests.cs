@@ -115,10 +115,10 @@ public class UpgradableResourceProvider_Tests : TerraformProviderFixtureBase
         string unsupportedVersionState = VersionOneState.Replace("\"schema_version\": 1", $"\"schema_version\": {UnsupportedSchemaVersion}");
         await WriteResourceAndStateAsync(terraform, unsupportedVersionState);
 
-        TerraformCommandException exception = Assert.ThrowsAsync<TerraformCommandException>(async () => await terraform.PlanAsync());
-
         // The sample upgrader throws NotSupportedException, which is not a TerraformResourceProviderException, so Terraform
         // reports a plugin error and not a message of the provider.
-        Assert.That(exception.Output, Does.Contain("UpgradeResourceState"));
+        await Assert.ThatAsync(
+            async () => await terraform.PlanAsync(),
+            Throws.TypeOf<TerraformCommandException>().With.Property(nameof(TerraformCommandException.Output)).Contains("UpgradeResourceState"));
     }
 }
