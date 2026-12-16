@@ -490,9 +490,3 @@ internal class ProviderService_Tests
         };
     }
 }
-
-internal enum ProtocolVersion
-{
-    Tfplugin5,
-    Tfplugin6,
-}

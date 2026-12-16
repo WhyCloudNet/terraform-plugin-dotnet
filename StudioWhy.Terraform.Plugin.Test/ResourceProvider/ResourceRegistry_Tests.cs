@@ -16,15 +16,6 @@ using Tfplugin6TypeBuilder = StudioWhy.Terraform.Plugin.Schemas.Types.Tfplugin6.
 
 namespace StudioWhy.Terraform.Plugin.Test.ResourceProvider;
 
-/// <summary>
-/// What the tests look at in a registry: the names, the types and the schema attribute names, the same for tfplugin5 and tfplugin6.
-/// </summary>
-internal sealed record RegistryView(
-    IReadOnlyDictionary<string, Type> ResourceTypes,
-    IReadOnlyDictionary<string, Type> DataSourceTypes,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> ResourceAttributes,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> DataSourceAttributes);
-
 [TestFixture(ProtocolVersion.Tfplugin5, Category = TestCategory.Unit)]
 [TestFixture(ProtocolVersion.Tfplugin6, Category = TestCategory.Unit)]
 internal class ResourceRegistry_Tests
@@ -134,45 +125,5 @@ internal class ResourceRegistry_Tests
             () => Build(Array.Empty<ResourceRegistryRegistration>(), new[] { DataSource(DataSourceName), DataSource(DataSourceName) }));
 
         Assert.That(exception.Message, Does.Contain("same key"));
-    }
-}
-
-/// <summary>
-/// Registers the TestResource model in the tfplugin6 registry.
-/// </summary>
-[TestFixture(Category = TestCategory.Unit)]
-internal class Tfplugin6ResourceRegistry_Tests
-{
-    private const string ResourceName = "test_resource";
-    private const string DataSourceName = "test_data_source";
-
-    private static Tfplugin6Registry BuildRegistry()
-    {
-        ResourceRegistryRegistration resource = new ResourceRegistryRegistration(ResourceName, typeof(TestResource));
-        DataSourceRegistryRegistration dataSource = new DataSourceRegistryRegistration(DataSourceName, typeof(TestResource));
-        Tfplugin6SchemaBuilder builder = new(NullLogger<Tfplugin6SchemaBuilder>.Instance, new Tfplugin6TypeBuilder(), new TerraformAttributeResolver());
-        return new Tfplugin6Registry(builder, new[] { resource }, new[] { dataSource });
-    }
-
-    [Test]
-    public void Constructor_WithAResource_RegistersItsSchemaAndType()
-    {
-        Tfplugin6Registry registry = BuildRegistry();
-
-        Assert.That(registry.Schemas.Keys, Is.EquivalentTo(new[] { ResourceName }));
-        Assert.That(registry.Schemas[ResourceName], Is.InstanceOf<Tfplugin6.Schema>());
-        Assert.That(registry.Types.Keys, Is.EquivalentTo(new[] { ResourceName }));
-        Assert.That(registry.Types[ResourceName], Is.EqualTo(typeof(TestResource)));
-    }
-
-    [Test]
-    public void Constructor_WithADataSource_RegistersItsSchemaAndType()
-    {
-        Tfplugin6Registry registry = BuildRegistry();
-
-        Assert.That(registry.DataSchemas.Keys, Is.EquivalentTo(new[] { DataSourceName }));
-        Assert.That(registry.DataSchemas[DataSourceName], Is.InstanceOf<Tfplugin6.Schema>());
-        Assert.That(registry.DataTypes.Keys, Is.EquivalentTo(new[] { DataSourceName }));
-        Assert.That(registry.DataTypes[DataSourceName], Is.EqualTo(typeof(TestResource)));
     }
 }

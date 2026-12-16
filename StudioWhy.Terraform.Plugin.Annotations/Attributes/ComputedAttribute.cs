@@ -13,16 +13,3 @@ public class ComputedAttribute : MessagePackFormatterAttribute
     {
     }
 }
-
-/// <summary>
-/// <inheritdoc/>
-/// </summary>
-/// <typeparam name="T">The <see cref="Type"/> use by <see cref="MessagePackFormatterAttribute"/>.</typeparam>
-[AttributeUsage(AttributeTargets.Property)]
-public class ComputedAttribute<T> : ComputedAttribute
-{
-    public ComputedAttribute()
-        : base(typeof(T))
-    {
-    }
-}
