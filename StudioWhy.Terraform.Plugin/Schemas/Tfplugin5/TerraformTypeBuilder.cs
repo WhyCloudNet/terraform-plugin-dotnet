@@ -22,7 +22,7 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
 
     public virtual TerraformType GetTerraformType(Type t)
     {
-        if (t.IsValueType && Nullable.GetUnderlyingType(t) is Type underlyingType)
+        if (t.GetNullableUnderlyingType() is Type underlyingType)
         {
             t = underlyingType;
         }
