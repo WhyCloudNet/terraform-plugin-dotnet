@@ -12,7 +12,7 @@ public sealed partial class WrappedValueFormatterFactory : MessagePackFormatterF
 {
     public override object CreateFormatter<TWriteBuffer, TReadBuffer>(Type type)
     {
-        Type underlyingType = Nullable.GetUnderlyingType(type);
+        Type underlyingType = type.GetNullableUnderlyingType();
         Type wrappedType = underlyingType ?? type;
         if (wrappedType.IsGenericType == false || wrappedType.GetGenericTypeDefinition() != typeof(WrappedValue<>))
         {
