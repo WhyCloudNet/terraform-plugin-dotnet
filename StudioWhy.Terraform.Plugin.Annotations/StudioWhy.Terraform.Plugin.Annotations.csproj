@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -6,8 +6,10 @@
     <Nullable>enable</Nullable>
     <PackageId>StudioWhy.Terraform.Plugin.Annotations</PackageId>
     <Version>0.2.0-dev</Version>
-    <PackageProjectUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</PackageProjectUrl>
-    <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>icon.png</PackageIcon>
     <Description>Attributes that describe Terraform provider schemas for StudioWhy.Terraform.Plugin.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>SamuelFisher;StudioWhy</Authors>
@@ -20,5 +22,6 @@
 
   <ItemGroup>
     <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\assets\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

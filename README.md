@@ -11,6 +11,32 @@ Write custom Terraform providers in C#. See the samples directory for an example
 | [`StudioWhy.Terraform.Plugin.Annotations`](StudioWhy.Terraform.Plugin.Annotations/) | Attributes that describe Terraform provider schemas. |
 | [`StudioWhy.Terraform.Plugin.Testing`](StudioWhy.Terraform.Plugin.Testing/) | Support for writing functional tests for Terraform providers with NUnit. |
 
+### Installing from GitHub Packages
+
+The packages are published to [GitHub Packages](https://github.com/orgs/WhyCloudNet/packages) at
+`https://nuget.pkg.github.com/WhyCloudNet/index.json`.
+
+GitHub's NuGet registry requires authentication for consumers, even for public packages. Authenticate with a
+GitHub personal access token (classic) with the `read:packages` scope (or `GITHUB_TOKEN` in GitHub Actions):
+
+```bash
+dotnet nuget add source "https://nuget.pkg.github.com/WhyCloudNet/index.json" \
+  --name github-whycloudnet \
+  --username YOUR_GITHUB_USERNAME \
+  --password YOUR_GITHUB_PAT \
+  --store-password-in-clear-text
+```
+
+Then install the packages you need:
+
+```bash
+dotnet add package StudioWhy.Terraform.Plugin
+dotnet add package StudioWhy.Terraform.Plugin.Annotations
+dotnet add package StudioWhy.Terraform.Plugin.Testing
+```
+
+### Building from source
+
 Build and pack the libraries from source with the .NET 11 SDK:
 
 ```bash
@@ -26,10 +52,13 @@ Alternatively, reference the projects directly, as the samples do.
 
 `master` is the default branch for development and releases.
 
-Push a tag named `vX.Y.Z` (for example, `v0.2.0`) to build all three packages with version `X.Y.Z`.
-Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
-The [release workflow](.github/workflows/release.yml) fails on malformed tags and checks that every package
-matches the tag before attaching the packages to a release. It does not publish packages to a package registry.
+Push a tag named `vX.Y.Z` (for example, `v0.2.0`) — or manually trigger the
+[release workflow](.github/workflows/release.yml) against a `v*` tag — to build all three packages with version
+`X.Y.Z`. Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
+The release workflow fails on malformed tags and checks that every package matches the tag and restores in a clean
+consumer project before attaching the `.nupkg` and `.snupkg` files to the GitHub release and publishing the
+`.nupkg` files to GitHub Packages. Manually running the release workflow against a branch performs a dry run
+without creating a release or publishing packages.
 
 Builds without a release tag use the development prerelease version `0.2.0-dev`. To build and pack a specific
 version locally, pass the same `-p:Version=X.Y.Z` argument to each `dotnet build`, `dotnet test`, and `dotnet pack`
