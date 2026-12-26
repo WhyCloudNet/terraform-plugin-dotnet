@@ -1,4 +1,5 @@
-# terraform-plugin-dotnet
+TerraformPluginDotNet
+=====================
 
 WhyCloud's .NET library, developed by StudioWhy, for writing custom Terraform providers in C#.
 The libraries are named `StudioWhy.Terraform.Plugin*` and target .NET 11 (`net11.0`).
