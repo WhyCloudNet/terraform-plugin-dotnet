@@ -4,6 +4,23 @@
 set -euo pipefail
 export LC_ALL=C
 
+branch_version() {
+  local project project_version version=""
+  for project in StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing; do
+    project_version=$(dotnet msbuild "$project/$project.csproj" -nologo -getProperty:Version | tr -d '\r')
+    if [ -z "$project_version" ]; then
+      echo "::error::$project/$project.csproj has an empty <Version>." >&2
+      return 1
+    fi
+    if [ -n "$version" ] && [ "$project_version" != "$version" ]; then
+      echo "::error::$project/$project.csproj has <Version> $project_version, but another packable project has $version." >&2
+      return 1
+    fi
+    version=$project_version
+  done
+  printf '%s\n' "$version"
+}
+
 case "${GITHUB_REF:?}" in
   refs/tags/*)
     tag=${GITHUB_REF#refs/tags/}
@@ -17,7 +34,7 @@ case "${GITHUB_REF:?}" in
     printf '%s\n' "${tag#v}"
     ;;
   refs/heads/*)
-    dotnet msbuild StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -nologo -getProperty:Version
+    branch_version
     ;;
   *)
     echo "::error::Cannot determine a package version from '$GITHUB_REF'." >&2

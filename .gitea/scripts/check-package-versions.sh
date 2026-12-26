@@ -23,7 +23,7 @@ for id in "$plugin_id" "$annotations_id" "$testing_id"; do
     exit 1
   fi
   for package in "$nupkg" "$PACKAGE_DIR/$id.$version.snupkg"; do
-    metadata=$(unzip -p "$package" '*.nuspec' | sed -n 's:.*<version>\(.*\)</version>.*:\1:p' | tr -d '\r')
+    metadata=$(python3 "$script_dir/nuspec-version.py" "$package")
     if [ "$metadata" != "$expected" ]; then
       echo "::error::$package contains version '$metadata', expected $expected for $GITHUB_REF"
       exit 1
