@@ -28,7 +28,7 @@ Alternatively, reference the projects directly, as the samples do.
 
 Push a tag named `vX.Y.Z` (for example, `v0.2.0`) to build all three packages with version `X.Y.Z`.
 Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
-The [release workflow](.gitea/workflows/release.yml) fails on malformed tags and checks that every package
+The [release workflow](.github/workflows/release.yml) fails on malformed tags and checks that every package
 matches the tag before attaching the packages to a release. It does not publish packages to a package registry.
 
 Builds without a release tag use the development prerelease version `0.2.0-dev`. To build and pack a specific
