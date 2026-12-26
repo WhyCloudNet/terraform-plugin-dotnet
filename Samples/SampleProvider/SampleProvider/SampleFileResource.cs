@@ -17,10 +17,10 @@ public class SampleFileResource
     [Key("path")]
     [Description("Path to the file.")]
     [Required]
-    public string Path { get; set; } = null!;
+    public string Path { get; set; } = string.Empty;
 
     [Key("content")]
     [Description("Contents of the file.")]
     [Required]
-    public string Content { get; set; } = null!;
+    public string Content { get; set; } = string.Empty;
 }
