@@ -7,7 +7,7 @@ name: StudioWhy.Terraform.Plugin Tests
 on:
   pull_request:
   push:
-    branches: [feature/tfplugin6]
+    branches: [master]
 
 permissions:
   contents: read

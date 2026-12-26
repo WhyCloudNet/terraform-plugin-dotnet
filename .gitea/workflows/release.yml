@@ -3,8 +3,7 @@
 # and pack, with the packages kept only as workflow artifacts. Publishing to a registry is a separate,
 # human-only step, so nothing here pushes a package or reads a publish token, and no secret is used.
 # The job token checks the repo out and, on a tag only, attaches the files to the release.
-# Versions come from Nerdbank.GitVersioning and version.json. The default branch and v* tags are public
-# release refs, so their packages carry no -g<hash> suffix.
+# A tag vX.Y.Z or vX.Y.Z-prerelease supplies the package version. Branch builds use the development prerelease version.
 name: StudioWhy.Terraform.Plugin Release
 
 on:
@@ -30,8 +29,6 @@ jobs:
       - name: Check out
         uses: https://gitea.com/actions/checkout@v7.0.1
         with:
-          # Nerdbank.GitVersioning counts commits since version.json changed, so it needs the full history.
-          fetch-depth: 0
           token: ${{ gitea.token }}
 
       - name: Set up .NET 11
@@ -39,17 +36,29 @@ jobs:
         with:
           channel: "11.0"
 
+      - name: Determine the package version
+        id: release-version
+        run: |
+          version=$(bash .gitea/scripts/get-release-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Build
-        run: dotnet build StudioWhy.Terraform.Plugin.slnx -c Release -p:ContinuousIntegrationBuild=true --nologo
+        env:
+          VERSION: ${{ steps.release-version.outputs.version }}
+        run: dotnet build StudioWhy.Terraform.Plugin.slnx -c Release -p:ContinuousIntegrationBuild=true -p:Version="$VERSION" --nologo
 
       - name: Run the unit tests
-        run: dotnet test StudioWhy.Terraform.Plugin.slnx -c Release --no-build --filter "$UNIT_FILTER" --nologo
+        env:
+          VERSION: ${{ steps.release-version.outputs.version }}
+        run: dotnet test StudioWhy.Terraform.Plugin.slnx -c Release --no-build --filter "$UNIT_FILTER" --nologo -p:Version="$VERSION"
 
       - name: Pack
+        env:
+          VERSION: ${{ steps.release-version.outputs.version }}
         run: |
           for project in ${PACKAGE_IDS:?}; do
             dotnet pack "$project/$project.csproj" -c Release --no-build --nologo --output "$PACKAGE_DIR" \
-              -p:ContinuousIntegrationBuild=true -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
+              -p:ContinuousIntegrationBuild=true -p:Version="$VERSION" -p:IncludeSymbols=true -p:SymbolPackageFormat=snupkg
           done
           ls -l "$PACKAGE_DIR"
 
