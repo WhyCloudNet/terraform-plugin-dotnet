@@ -6,7 +6,8 @@
     <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
     <Description>Support for writing functional tests for Terraform providers.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Authors>SamuelFisher</Authors>
+    <Authors>SamuelFisher;StudioWhy</Authors>
+    <Copyright>Copyright (c) 2021 Samuel Fisher; Copyright (c) 2026 StudioWhy</Copyright>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
@@ -14,5 +15,8 @@
     <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

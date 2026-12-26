@@ -280,5 +280,7 @@ This project is based on [TerraformPluginDotNet](https://github.com/SamuelFisher
 originally created by Samuel Fisher. For background on the original project, see his blog post
 [Writing a Terraform Provider in C#](https://samuelfisher.co.uk/2021/01/terraform-provider-csharp).
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE), which retains the original
-copyright notice, Copyright (c) 2021 Samuel Fisher.
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+- Copyright (c) 2021 Samuel Fisher
+- Copyright (c) 2026 StudioWhy
