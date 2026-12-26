@@ -15,6 +15,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PACKAGE_IDS: StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing
+
 jobs:
   build-and-pack:
     name: Build, test and pack
@@ -23,7 +26,6 @@ jobs:
     env:
       UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional&Category!=Terraform
       PACKAGE_DIR: ${{ github.workspace }}/artifacts/packages
-      PACKAGE_IDS: StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing
     outputs:
       version: ${{ steps.check-versions.outputs.version }}
     steps:
@@ -119,9 +121,6 @@ jobs:
         uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: "11.0.x"
-          source-url: https://nuget.pkg.github.com/WhyCloudNet/index.json
-        env:
-          NUGET_AUTH_TOKEN: ${{ github.token }}
 
       - name: Download the packages
         uses: actions/download-artifact@v8.0.2

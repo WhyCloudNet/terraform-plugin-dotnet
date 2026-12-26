@@ -27,6 +27,8 @@ dotnet nuget add source "https://nuget.pkg.github.com/WhyCloudNet/index.json" \
   --store-password-in-clear-text
 ```
 
+> **Warning:** `--store-password-in-clear-text` saves your GitHub PAT unencrypted in `NuGet.Config` (required outside Windows DPAPI). Limit the token strictly to the `read:packages` scope, or use environment-variable substitution in `NuGet.Config` instead of storing the token directly.
+
 Then install the packages you need:
 
 ```bash
