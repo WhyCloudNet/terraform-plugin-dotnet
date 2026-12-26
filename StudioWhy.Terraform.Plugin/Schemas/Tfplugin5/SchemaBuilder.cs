@@ -31,41 +31,45 @@ class SchemaBuilder : ISchemaBuilder
 
         PropertyInfo[] properties = type.GetProperties();
 
-        Schema.Types.Block block = new();
-        foreach (PropertyInfo property in properties)
+        Schema.Types.Block block = new()
         {
-            if (_attributeResolver.ShouldIgnore(property))
-            {
-                continue;
-            }
-
-            string key = _attributeResolver.GetKey(property);
-
-            string? description = _attributeResolver.GetDescription(property);
-            bool required = _attributeResolver.IsRequired(property);
-            bool computed = _attributeResolver.IsComputed(property);
-            bool optional = _attributeResolver.IsOptional(property) ?? !required;
-            bool sensitive = _attributeResolver.IsSensitive(property);
-            bool depricated = _attributeResolver.IsDeprecated(property);
-            TerraformType terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
-
-            block.Attributes.Add(new Schema.Types.Attribute
-            {
-                Name = key,
-                Type = ByteString.CopyFromUtf8(terraformType.ToJson()),
-                Description = description,
-                Required = required,
-                Computed = computed,
-                Optional = optional,
-                Sensitive = sensitive,
-                Deprecated = depricated,
-            });
-        }
+            Attributes = { properties.Where(ShouldIncludeProperty).Select(GetAttributeFromProperty) },
+        };
 
         return new()
         {
             Version = schemaVersion ?? 0,
             Block = block,
+        };
+    }
+
+    private bool ShouldIncludeProperty(PropertyInfo property)
+    {
+        return !_attributeResolver.ShouldIgnore(property);
+    }
+
+    private Schema.Types.Attribute GetAttributeFromProperty(PropertyInfo property)
+    {
+        string key = _attributeResolver.GetKey(property);
+
+        string? description = _attributeResolver.GetDescription(property);
+        bool required = _attributeResolver.IsRequired(property);
+        bool computed = _attributeResolver.IsComputed(property);
+        bool optional = _attributeResolver.IsOptional(property) ?? !required;
+        bool sensitive = _attributeResolver.IsSensitive(property);
+        bool depricated = _attributeResolver.IsDeprecated(property);
+        TerraformType terraformType = _typeBuilder.GetTerraformType(property.PropertyType);
+
+        return new Schema.Types.Attribute
+        {
+            Name = key,
+            Type = ByteString.CopyFromUtf8(terraformType.ToJson()),
+            Description = description,
+            Required = required,
+            Computed = computed,
+            Optional = optional,
+            Sensitive = sensitive,
+            Deprecated = depricated,
         };
     }
 }

@@ -77,12 +77,10 @@ class ResourceProviderHost<T>
         {
             PlannedState = plannedSerialized,
         };
-        foreach (string attributeName in _requiresReplace.GetAttributesToReplace(prior, planned))
+        response.RequiresReplace.AddRange(_requiresReplace.GetAttributesToReplace(prior, planned).Select(attributeName => new AttributePath
         {
-            AttributePath path = new AttributePath();
-            path.Steps.Add(new AttributePath.Types.Step { AttributeName = attributeName });
-            response.RequiresReplace.Add(path);
-        }
+            Steps = { new AttributePath.Types.Step { AttributeName = attributeName } },
+        }));
 
         return response;
     }
