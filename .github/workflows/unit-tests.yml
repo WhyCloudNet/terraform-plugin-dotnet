@@ -73,10 +73,9 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
-      # Pinned to the commit on StudioWhyNot/act branch bot/terraform-install until that pull request is merged.
       - name: Set up ${{ matrix.tool }} ${{ matrix.version }}
         id: tool
-        uses: StudioWhyNot/act/common/terraform/terraform-install@984f5df944ca3ef504b85dd066e6fb47bb1a8404
+        uses: StudioWhyNot/act/common/terraform/terraform-install@master
         with:
           tool: ${{ matrix.tool }}
           version: ${{ matrix.version }}
