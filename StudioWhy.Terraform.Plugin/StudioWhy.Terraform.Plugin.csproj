@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <PackageId>StudioWhy.Terraform.Plugin</PackageId>
+    <Version>0.2.0-dev</Version>
     <PackageProjectUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</PackageProjectUrl>
     <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
     <Description>Write Terraform providers in C#.</Description>
@@ -25,9 +26,6 @@
     <PackageReference Include="Portable.BouncyCastle" Version="1.9.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
     <PackageReference Include="Serilog.Expressions" Version="5.1.1" />
-    <PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94">
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\StudioWhy.Terraform.Plugin.Annotations\StudioWhy.Terraform.Plugin.Annotations.csproj" />

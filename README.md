@@ -20,9 +20,20 @@ dotnet pack StudioWhy.Terraform.Plugin.Annotations/StudioWhy.Terraform.Plugin.An
 dotnet pack StudioWhy.Terraform.Plugin.Testing/StudioWhy.Terraform.Plugin.Testing.csproj -c Release --no-build --output artifacts/packages
 ```
 
-Alternatively, reference the projects directly, as the samples do. The [release workflow](.gitea/workflows/release.yml)
-builds the versioned packages and attaches them to a release when a `v*` tag is pushed; it does not publish
-packages to a package registry.
+Alternatively, reference the projects directly, as the samples do.
+
+## Branches and releases
+
+`master` is the default branch for development and releases.
+
+Push a tag named `vX.Y.Z` (for example, `v0.2.0`) to build all three packages with version `X.Y.Z`.
+Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
+The [release workflow](.gitea/workflows/release.yml) fails on malformed tags and checks that every package
+matches the tag before attaching the packages to a release. It does not publish packages to a package registry.
+
+Builds without a release tag use the development prerelease version `0.2.0-dev`. To build and pack a specific
+version locally, pass the same `-p:Version=X.Y.Z` argument to each `dotnet build`, `dotnet test`, and `dotnet pack`
+command.
 
 ## Features
 
