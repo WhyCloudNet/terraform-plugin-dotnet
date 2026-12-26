@@ -1,0 +1,25 @@
+﻿using System.ComponentModel;
+using MessagePack;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
+
+namespace SchemaUpgrade;
+
+/// <summary>
+/// An example resource type that can be upgraded. This is V2.
+/// </summary>
+[SchemaVersion(2)]
+[MessagePackObject]
+public class UpgradableResourceV2
+{
+    [Key("id")]
+    [Computed(typeof(ComputedStringValueFormatter))]
+    [Description("Unique ID for this resource.")]
+    public string? Id { get; set; }
+
+    // Renamed from `Value` in V1.
+    [Key("data")]
+    [Description("Some data.")]
+    [Required]
+    public string Data { get; set; } = null!;
+}

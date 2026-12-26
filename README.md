@@ -1,19 +1,39 @@
 TerraformPluginDotNet
 =====================
 
-[![Build status](https://github.com/SamuelFisher/TerraformPluginDotNet/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/SamuelFisher/TerraformPluginDotNet/actions)
-
 Write custom Terraform providers in C#. See the samples directory for an example provider.
-
-For more information on this project, see
-[this blog post](https://samuelfisher.co.uk/2021/01/terraform-provider-csharp).
 
 ## Packages
 
-Package                       | Version
-------------------------------|---------
-TerraformPluginDotNet         | [![NuGet](https://img.shields.io/nuget/vpre/TerraformPluginDotNet.svg)](https://www.nuget.org/packages/TerraformPluginDotNet)
-TerraformPluginDotNet.Testing | [![NuGet](https://img.shields.io/nuget/vpre/TerraformPluginDotNet.Testing.svg)](https://www.nuget.org/packages/TerraformPluginDotNet.Testing)
+| Package | Description |
+|---------|-------------|
+| [`StudioWhy.Terraform.Plugin`](StudioWhy.Terraform.Plugin/) | Hosts Terraform providers and maps C# classes to Terraform resources and data sources. |
+| [`StudioWhy.Terraform.Plugin.Annotations`](StudioWhy.Terraform.Plugin.Annotations/) | Attributes that describe Terraform provider schemas. |
+| [`StudioWhy.Terraform.Plugin.Testing`](StudioWhy.Terraform.Plugin.Testing/) | Support for writing functional tests for Terraform providers with NUnit. |
+
+Build and pack the libraries from source with the .NET 11 SDK:
+
+```bash
+dotnet build StudioWhy.Terraform.Plugin.slnx -c Release
+dotnet pack StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -c Release --no-build --output artifacts/packages
+dotnet pack StudioWhy.Terraform.Plugin.Annotations/StudioWhy.Terraform.Plugin.Annotations.csproj -c Release --no-build --output artifacts/packages
+dotnet pack StudioWhy.Terraform.Plugin.Testing/StudioWhy.Terraform.Plugin.Testing.csproj -c Release --no-build --output artifacts/packages
+```
+
+Alternatively, reference the projects directly, as the samples do.
+
+## Branches and releases
+
+`master` is the default branch for development and releases.
+
+Push a tag named `vX.Y.Z` (for example, `v0.2.0`) to build all three packages with version `X.Y.Z`.
+Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
+The [release workflow](.gitea/workflows/release.yml) fails on malformed tags and checks that every package
+matches the tag before attaching the packages to a release. It does not publish packages to a package registry.
+
+Builds without a release tag use the development prerelease version `0.2.0-dev`. To build and pack a specific
+version locally, pass the same `-p:Version=X.Y.Z` argument to each `dotnet build`, `dotnet test`, and `dotnet pack`
+command.
 
 ## Features
 
@@ -22,72 +42,137 @@ Currently supports functionality for:
 - Provider configuration
 - Resources:
   - Create
+  - Read
   - Update
   - Delete
   - Import
   - Schema upgrade
 - Data sources
 
+The following attributes are in the `StudioWhy.Terraform.Plugin.Annotations.Attributes` namespace:
+
+| Attribute | Purpose |
+|-----------|---------|
+| `[SchemaVersion]` | Sets the version of a resource schema to allow version upgrades. |
+| `[Required]` | Marks a property as required. |
+| `[Computed]` | Marks a value as "known after apply". |
+| `[Sensitive]` | Marks a value as sensitive so that Terraform does not display it. |
+| `[RequiresReplace]` | Marks a top-level resource attribute whose change requires replacing the resource. |
+| `[TerraformTypeOverride]` | Overrides the Terraform type of a property or type. |
+
+## Samples
+
+- [SampleProvider](Samples/SampleProvider/): a resource provider that creates files with specified text content, with optional provider configuration.
+- [DataSourceProvider](Samples/DataSourceProvider/): a basic data source provider.
+- [SchemaUpgrade](Samples/SchemaUpgrade/): versioned resource schemas and upgrading from an older schema to the latest version.
+
 ## Usage
 
 ### Defining Resources
 
-To define a custom Terraform resource, create a class to represent the resource:
+To define a custom Terraform resource, create a class to represent the resource. For example,
+[`SampleFileResource`](Samples/SampleProvider/SampleProvider/SampleFileResource.cs):
 
 ```csharp
+using System.ComponentModel;
+using MessagePack;
+using StudioWhy.Terraform.Plugin.Annotations.Attributes;
+using StudioWhy.Terraform.Plugin.Serialization;
+
+namespace SampleProvider;
+
 [SchemaVersion(1)]
 [MessagePackObject]
-public class MyResource
+public class SampleFileResource
 {
     [Key("id")]
-    [Computed]
+    [Computed(typeof(ComputedStringValueFormatter))]
     [Description("Unique ID for this resource.")]
-    [MessagePackFormatter(typeof(ComputedValueFormatter))]
-    public string Id { get; set; }
+    public string? Id { get; set; }
 
-    [Key("some_value")]
-    [JsonPropertyName("some_value")]
-    [Description("Some value in the resource.")]
+    [Key("path")]
+    [Description("Path to the file.")]
     [Required]
-    public string SomeValue { get; set; }
+    public string Path { get; set; } = string.Empty;
+
+    [Key("content")]
+    [Description("Contents of the file.")]
+    [Required]
+    public string Content { get; set; } = string.Empty;
 }
 ```
 
 Please note:
 
-1. The class must be serializable as MessagePack.
+1. The class must be serializable as MessagePack. The plugin uses MessagePack 4, so a custom formatter implements
+   `IMessagePackFormatter<TWriteBuffer, TReadBuffer, T>`, and a `[MessagePackFormatter]`, `[Computed]` or
+   `[TerraformTypeOverride]` attribute names a `MessagePackFormatterFactory` or a formatter left open over its buffer types,
+   such as `typeof(MyFormatter<,>)`. `[TerraformTypeOverride]` takes the formatter first and the Terraform type as the named
+   `TerraformType`, for example `[TerraformTypeOverride(typeof(MyFormatter<,>), TerraformType = typeof(string))]`.
 2. The class must be serializable by `System.Text.Json`.
-    - Currently, `JsonPropertyName` must be specified to match multi-word property names as snake case.
+    - For multi-word property names, use `JsonPropertyName` from `System.Text.Json.Serialization` to match the snake case name used in `[Key]`.
 
-Create an `IResourceProvier<T>` for the resource:
+Implement `IResourceProvider<T>` from `StudioWhy.Terraform.Plugin.ResourceProvider` for the resource:
 
 ```csharp
+using System.Threading.Tasks;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+
 public class MyResourceProvider : IResourceProvider<MyResource>
 {
-    public Task<MyResource> PlanAsync(MyResource prior, MyResource proposed)
+    public Task<MyResource> PlanAsync(MyResource? prior, MyResource proposed)
     {
-        // Do something
+        return Task.FromResult(proposed);
     }
 
-    ...
+    // Also implement CreateAsync, ReadAsync, UpdateAsync, DeleteAsync and ImportAsync.
 }
 ```
 
-See the samples directory for a full example.
+See [`SampleFileResourceProvider`](Samples/SampleProvider/SampleProvider/SampleFileResourceProvider.cs) for a full implementation.
+
+### Hosting a Provider
+
+Run the provider with `TerraformPluginHost.RunAsync`, registering its services and resource types.
+For example, [`Samples/SampleProvider/SampleProvider/Program.cs`](Samples/SampleProvider/SampleProvider/Program.cs):
+
+```csharp
+using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using StudioWhy.Terraform.Plugin;
+using StudioWhy.Terraform.Plugin.ResourceProvider;
+
+namespace SampleProvider;
+
+class Program
+{
+    static Task Main(string[] args)
+    {
+        // Use the default plugin host that takes care of certificates and hosting the Grpc services.
+
+        return TerraformPluginHost.RunAsync(args, "example.com/example/sampleprovider", (services, registry) =>
+        {
+            services.AddSingleton<SampleConfigurator>();
+            services.AddTerraformProviderConfigurator<Configuration, SampleConfigurator>();
+            services.AddSingleton<IResourceProvider<SampleFileResource>, SampleFileResourceProvider>();
+            registry.RegisterResource<SampleFileResource>("sampleprovider_file");
+        });
+    }
+}
+```
 
 ### Usage In Terraform
 
-This section explains how to use the `samples/SampleProvider` project with
+This section explains how to use the `Samples/SampleProvider` project with
 Terraform. To define your own provider and resource types, create your own
 project following the same structure as SampleProvider.
 
-Instructions are for Linux x64 with Terraform v0.13.3. May work on other platforms
-and Terraform versions.
+CI tests this library with Terraform 1.9.8 and 1.17.3, and with OpenTofu 1.13.11.
 
-1. In the `samples/SampleProvider/SampleProvider` directory, publish a self-contained single-file binary:
+1. In the `Samples/SampleProvider/SampleProvider` directory, publish a self-contained single-file binary:
 
-```
-dotnet publish -r linux-x64 --self-contained -c release -p:PublishSingleFile=true
+```bash
+dotnet publish -r linux-x64 --self-contained -c Release -p:PublishSingleFile=true
 ```
 
 2. Copy the binary built above, and `serilog.json` to your Terraform plugins directory:
@@ -97,16 +182,16 @@ dotnet publish -r linux-x64 --self-contained -c release -p:PublishSingleFile=tru
 mkdir -p ~/.terraform.d/plugins/example.com/example/sampleprovider/1.0.0/linux_amd64/
 
 # Copy binary
-cp ./bin/release/net7.0/linux-x64/publish/SampleProvider ~/.terraform.d/plugins/example.com/example/sampleprovider/1.0.0/linux_amd64/terraform-provider-sampleprovider
+cp ./bin/Release/net11.0/linux-x64/publish/terraform-provider-sampleprovider ~/.terraform.d/plugins/example.com/example/sampleprovider/1.0.0/linux_amd64/terraform-provider-sampleprovider
 
 # Copy log config
-cp ./bin/release/net7.0/linux-x64/publish/serilog.json ~/.terraform.d/plugins/example.com/example/sampleprovider/1.0.0/linux_amd64/serilog.json
+cp ./bin/Release/net11.0/linux-x64/publish/serilog.json ~/.terraform.d/plugins/example.com/example/sampleprovider/1.0.0/linux_amd64/serilog.json
 ```
 
 3. Create a new Terraform project or open an existing one. The remaining commands
-are run in this directory.
+   are run in this directory.
 
-3. Add to `versions.tf`:
+4. Add to `versions.tf`:
 
 ```hcl
 terraform {
@@ -119,13 +204,21 @@ terraform {
 }
 ```
 
-3. Add to `providers.tf`:
+5. Add to `providers.tf`:
 
 ```hcl
 provider "sampleprovider" {}
 ```
 
-4. Define a resource in `sample.tf`
+   The provider can optionally be configured to prepend a fixed header to every file:
+
+```hcl
+provider "sampleprovider" {
+  file_header = "# File Header"
+}
+```
+
+6. Define a resource in `sample.tf`:
 
 ```hcl
 resource "sampleprovider_file" "demo_file" {
@@ -134,9 +227,9 @@ resource "sampleprovider_file" "demo_file" {
 }
 ```
 
-5. Initialize Terraform with the new plugin: `terraform init`
-6. Run `terraform apply`
-7. File at `/tmp/file.txt` should contain the contents `this is a test`
+7. Initialize Terraform with the new plugin: `terraform init`
+8. Run `terraform apply`
+9. The file at `/tmp/file.txt` should contain the contents `this is a test`
 
 See `log.txt` in your working directory for troubleshooting.
 
@@ -147,7 +240,11 @@ which allows debugging in Visual Studio. To do this, start the SampleProvider
 project with the `--DebugMode=true` argument. By default, this will also cause
 log messages to be written to the console in addition to a file.
 
-Once started, it will output an environment variable that can be used to
+```bash
+dotnet run --project Samples/SampleProvider/SampleProvider -- --DebugMode=true
+```
+
+Once started, it will output the `TF_REATTACH_PROVIDERS` environment variable that can be used to
 instruct Terraform to connect to this already running provider.
 
 For more information, see
@@ -155,14 +252,21 @@ For more information, see
 
 ## Testing
 
-Tests that involve running Terraform are marked with `Category=Functional`. To run
-these tests, you will need to have Terraform installed and set the environment
-variable `TF_PLUGIN_DOTNET_TEST_TF_BIN`.
+Run the unit tests from the repository root:
+
+```bash
+dotnet test StudioWhy.Terraform.Plugin.slnx --filter "Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional&Category!=Terraform"
+```
+
+Tests that involve running Terraform are marked with `Category=Terraform`. To run
+these tests, you will need to have Terraform or OpenTofu installed and set the environment
+variable `TF_PLUGIN_DOTNET_TEST_TF_BIN` to the path of the `terraform` or `tofu` binary.
+These tests are skipped when the variable is not set.
 
 For example:
 
 ```bash
-$ TF_PLUGIN_DOTNET_TEST_TF_BIN=/usr/bin/terraform dotnet test --filter Category=Functional
+TF_PLUGIN_DOTNET_TEST_TF_BIN=/usr/bin/terraform dotnet test StudioWhy.Terraform.Plugin.slnx --filter Category=Terraform
 ```
 
 In Visual Studio, you can create a `test.runsettings` file to do this:
@@ -178,5 +282,16 @@ In Visual Studio, you can create a `test.runsettings` file to do this:
 </RunSettings>
 ```
 
-The `TerraformPluginDotNet.Testing` package can be used to help with writing
-tests for custom providers. See `samples/SampleProvider/SampleProvider.Test`.
+The `StudioWhy.Terraform.Plugin.Testing` package can be used to help with writing
+tests for custom providers. See [`Samples/SampleProvider/SampleProvider.Test`](Samples/SampleProvider/SampleProvider.Test/).
+
+## Attribution
+
+This project is based on [TerraformPluginDotNet](https://github.com/SamuelFisher/TerraformPluginDotNet),
+originally created by Samuel Fisher. For background on the original project, see his blog post
+[Writing a Terraform Provider in C#](https://samuelfisher.co.uk/2021/01/terraform-provider-csharp).
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
+
+- Copyright (c) 2021 Samuel Fisher
+- Copyright (c) 2026 StudioWhy

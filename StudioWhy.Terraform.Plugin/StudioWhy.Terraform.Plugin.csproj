@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PackageId>StudioWhy.Terraform.Plugin</PackageId>
+    <Version>0.2.0-dev</Version>
+    <PackageProjectUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</PackageProjectUrl>
+    <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
+    <Description>Write Terraform providers in C#.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Authors>SamuelFisher;StudioWhy</Authors>
+    <Copyright>Copyright (c) 2021 Samuel Fisher; Copyright (c) 2026 StudioWhy</Copyright>
+    <WarningsAsErrors>true</WarningsAsErrors>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Protos\tfplugin5.10.proto" />
+    <None Remove="Protos\tfplugin6.11.proto" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Protos\tfplugin5.10.proto" GrpcServices="Server" />
+    <Protobuf Include="Protos\tfplugin6.11.proto" GrpcServices="Server" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+    <PackageReference Include="Portable.BouncyCastle" Version="1.9.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Serilog.Expressions" Version="5.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StudioWhy.Terraform.Plugin.Annotations\StudioWhy.Terraform.Plugin.Annotations.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="serilog.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Update="StyleCop.Analyzers" Version="1.3.180" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

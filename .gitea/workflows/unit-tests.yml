@@ -1,0 +1,97 @@
+# Build the solution and run the Unit tests, then the Terraform tests (they need only a pinned
+# terraform or opentofu binary), on every pull request and every push to the default branch. No secrets.
+# The repo is self-contained, so the job token is only used to check it out.
+# The .NET and Terraform/OpenTofu steps are the ACT/common composite actions (terraform-plugin#13).
+name: StudioWhy.Terraform.Plugin Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      UNIT_FILTER: Category!=Container&Category!=Vm&Category!=Cloud&Category!=Functional&Category!=Terraform
+    steps:
+      - name: Check out
+        uses: https://gitea.com/actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ gitea.token }}
+
+      - name: Set up .NET 11
+        uses: act/common/dotnet/dotnet-install@master
+        with:
+          channel: "11.0"
+
+      - name: Build
+        run: dotnet build StudioWhy.Terraform.Plugin.slnx --nologo
+
+      - name: Test (Unit)
+        run: dotnet test --no-build --filter "$UNIT_FILTER" --nologo
+
+  terraform-tests:
+    name: Terraform tests (${{ matrix.tool }} ${{ matrix.leg }})
+    needs: build-and-test
+    strategy:
+      fail-fast: false
+      matrix:
+        # Versions: "current" is the latest release (https://releases.hashicorp.com/terraform/, https://github.com/opentofu/opentofu/releases)
+        # and "min" is the oldest supported Terraform. To bump a leg, change its version and its sha256, which is the linux_amd64 zip line
+        # of that release's official SHA256SUMS file. Keep the leg names, so the check names stay the same.
+        include:
+          - tool: terraform
+            leg: current
+            version: 1.17.3
+            sha256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+          - tool: terraform
+            leg: min
+            version: 1.9.8
+            sha256: 186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8
+          - tool: opentofu
+            leg: current
+            version: 1.13.11
+            sha256: 3bbd03884e96daa05e11c94ae3d785ba4506d945993c636868eb9b847e3298ba
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TERRAFORM_FILTER: Category=Terraform
+    steps:
+      - name: Check out
+        uses: https://gitea.com/actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ gitea.token }}
+
+      - name: Set up .NET 11
+        uses: act/common/dotnet/dotnet-install@master
+        with:
+          channel: "11.0"
+
+      - name: Set up ${{ matrix.tool }} ${{ matrix.version }}
+        id: tool
+        uses: act/common/terraform/terraform-install@master
+        with:
+          tool: ${{ matrix.tool }}
+          version: ${{ matrix.version }}
+          sha256: ${{ matrix.sha256 }}
+
+      - name: Show the ${{ matrix.tool }} version
+        env:
+          TF_BIN: ${{ steps.tool.outputs.binary }}
+        run: '"$TF_BIN" version'
+
+      - name: Build
+        run: dotnet build StudioWhy.Terraform.Plugin.slnx --nologo
+
+      - name: Test (${{ matrix.tool }} ${{ matrix.leg }})
+        env:
+          TF_PLUGIN_DOTNET_TEST_TF_BIN: ${{ steps.tool.outputs.binary }}
+        run: dotnet test --no-build --filter "$TERRAFORM_FILTER" --nologo
