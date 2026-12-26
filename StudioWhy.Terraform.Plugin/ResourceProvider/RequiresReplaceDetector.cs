@@ -25,14 +25,13 @@ internal sealed class RequiresReplaceDetector<T>
     {
         ITerraformTypeBuilder schemaTypes = typeBuilder ?? new StudioWhy.Terraform.Plugin.Schemas.Types.Tfplugin6.TerraformTypeBuilder();
         _comparer = new WireValueComparer(serializer);
-        foreach (PropertyInfo property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
-        {
-            if (!attributeResolver.ShouldIgnore(property) && attributeResolver.IsRequiresReplace(property))
-            {
-                TerraformType? terraformType = TerraformTypeOf(schemaTypes, attributeResolver, property);
-                _attributes.Add(new ReplaceAttribute(attributeResolver.GetKey(property), property, terraformType));
-            }
-        }
+        IEnumerable<PropertyInfo> replaceProperties = typeof(T)
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => !attributeResolver.ShouldIgnore(property) && attributeResolver.IsRequiresReplace(property));
+        _attributes.AddRange(replaceProperties.Select(property => new ReplaceAttribute(
+            attributeResolver.GetKey(property),
+            property,
+            TerraformTypeOf(schemaTypes, attributeResolver, property))));
     }
 
     /// <summary>
@@ -43,23 +42,22 @@ internal sealed class RequiresReplaceDetector<T>
     /// <returns>The attribute names, in the order of the properties.</returns>
     public IReadOnlyList<string> GetAttributesToReplace(T? prior, T? planned)
     {
-        List<string> names = new List<string>();
         if (prior is null || planned is null)
         {
-            return names;
+            return new List<string>();
         }
 
-        foreach (ReplaceAttribute attribute in _attributes)
-        {
-            object? priorValue = attribute.Property.GetValue(prior);
-            object? plannedValue = attribute.Property.GetValue(planned);
-            if (!_comparer.AreEqual(attribute.Property.PropertyType, attribute.TerraformType, priorValue, plannedValue))
-            {
-                names.Add(attribute.Key);
-            }
-        }
+        return _attributes
+            .Where(attribute => HasChanged(attribute, prior, planned))
+            .Select(attribute => attribute.Key)
+            .ToList();
+    }
 
-        return names;
+    private bool HasChanged(ReplaceAttribute attribute, T prior, T planned)
+    {
+        object? priorValue = attribute.Property.GetValue(prior);
+        object? plannedValue = attribute.Property.GetValue(planned);
+        return !_comparer.AreEqual(attribute.Property.PropertyType, attribute.TerraformType, priorValue, plannedValue);
     }
 
     private static TerraformType? TerraformTypeOf(ITerraformTypeBuilder typeBuilder, ITerraformAttributeResolver attributeResolver, PropertyInfo property)
