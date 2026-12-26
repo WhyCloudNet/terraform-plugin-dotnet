@@ -82,12 +82,12 @@ public class SampleFileResource
     [Key("path")]
     [Description("Path to the file.")]
     [Required]
-    public string Path { get; set; } = null!;
+    public string Path { get; set; } = string.Empty;
 
     [Key("content")]
     [Description("Contents of the file.")]
     [Required]
-    public string Content { get; set; } = null!;
+    public string Content { get; set; } = string.Empty;
 }
 ```
 
@@ -156,8 +156,7 @@ This section explains how to use the `Samples/SampleProvider` project with
 Terraform. To define your own provider and resource types, create your own
 project following the same structure as SampleProvider.
 
-Instructions are for Linux x64. CI tests this library with Terraform 1.9.8 and 1.17.3,
-and with OpenTofu 1.13.11. The sample provider can be published for `linux-x64` and `win-x64`.
+CI tests this library with Terraform 1.9.8 and 1.17.3, and with OpenTofu 1.13.11.
 
 1. In the `Samples/SampleProvider/SampleProvider` directory, publish a self-contained single-file binary:
 
@@ -238,7 +237,7 @@ Once started, it will output the `TF_REATTACH_PROVIDERS` environment variable th
 instruct Terraform to connect to this already running provider.
 
 For more information, see
-[Running Terraform With A Provider in Debug Mode](https://developer.hashicorp.com/terraform/plugin/debugging).
+[Running Terraform With A Provider in Debug Mode](https://www.terraform.io/docs/extend/debugging.html#running-terraform-with-a-provider-in-debug-mode).
 
 ## Testing
 
