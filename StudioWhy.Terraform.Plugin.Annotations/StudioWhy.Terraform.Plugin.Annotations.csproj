@@ -9,7 +9,8 @@
     <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
     <Description>Attributes that describe Terraform provider schemas for StudioWhy.Terraform.Plugin.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <Authors>SamuelFisher</Authors>
+    <Authors>SamuelFisher;StudioWhy</Authors>
+    <Copyright>Copyright (c) 2021 Samuel Fisher; Copyright (c) 2026 StudioWhy</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,4 +20,7 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
 </Project>
