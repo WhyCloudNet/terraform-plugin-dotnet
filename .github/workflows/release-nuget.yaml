@@ -33,7 +33,7 @@ jobs:
       tag: ${{ steps.check.outputs.tag }}
       version: ${{ steps.check.outputs.version }}
     steps:
-      - name: Check out
+      - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Check whether the release run published to GitHub Packages
@@ -59,6 +59,9 @@ jobs:
         with:
           dotnet-version: "11.0.x"
 
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
       - name: Download the packages from the release run
         uses: actions/download-artifact@v8.0.2
         with:
@@ -66,9 +69,6 @@ jobs:
           path: packages
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-
-      - name: Check out
-        uses: actions/checkout@v7.0.1
 
       - name: Check the package versions
         env:
