@@ -72,7 +72,8 @@ jobs:
 
       - name: Check the package versions
         env:
-          GITHUB_REF: refs/tags/${{ needs.check-github-packages.outputs.tag }}
+          # GitHub Actions ignores overrides of the reserved GITHUB_REF, which is refs/heads/master for a workflow_run.
+          RELEASE_REF: refs/tags/${{ needs.check-github-packages.outputs.tag }}
           PACKAGE_DIR: ${{ github.workspace }}/packages
         run: bash .github/scripts/check-package-versions.sh
 
