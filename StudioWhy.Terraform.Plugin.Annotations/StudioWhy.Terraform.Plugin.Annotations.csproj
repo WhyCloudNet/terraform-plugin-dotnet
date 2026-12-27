@@ -18,7 +18,7 @@
     <Description>Attributes that describe Terraform provider schemas for StudioWhy.Terraform.Plugin.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>SamuelFisher;StudioWhy</Authors>
-    <Copyright>Copyright (c) 2021 Samuel Fisher; Copyright (c) 2026 StudioWhy</Copyright>
+    <Copyright>Copyright © 2021 Samuel Fisher; Copyright © 2026 StudioWhy</Copyright>
   </PropertyGroup>
 
   <ItemGroup>
