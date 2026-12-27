@@ -20,6 +20,12 @@ if [ "${#all_nupkgs[@]}" -ne "${#expected_ids[@]}" ]; then
   exit 1
 fi
 
+all_snupkgs=("$package_dir"/*.snupkg)
+if [ "${#all_snupkgs[@]}" -ne "${#expected_ids[@]}" ]; then
+  echo "::error::Expected ${#expected_ids[@]} .snupkg files in $package_dir, found ${#all_snupkgs[@]}: ${all_snupkgs[*]}"
+  exit 1
+fi
+
 find_one() {
   local id=$1 extension=$2
   local escaped_id=${id//./\\.}

@@ -25,11 +25,20 @@ if [ "$conclusion" != "success" ]; then
   skip "The '$publish_job' job in release run $run_id concluded '${conclusion:-missing}'."
 fi
 
-tag=$(gh api "repos/$repo/actions/runs/$run_id" --jq '.head_branch')
-head_sha=$(gh api "repos/$repo/actions/runs/$run_id" --jq '.head_sha')
-tag_commit=$(gh api "repos/$repo/commits/$tag" --jq '.sha' 2>/dev/null || true)
+read -r tag head_sha <<< "$(gh api "repos/$repo/actions/runs/$run_id" --jq '[.head_branch, .head_sha] | @tsv')"
+
+# Resolve the tag ref itself, so a branch or commit SHA with the same name is not accepted as a tag.
+# A missing tag ref fails the lookup and stops the script.
+if ! tag_object=$(gh api "repos/$repo/git/ref/tags/$tag" --jq '[.object.type, .object.sha] | @tsv'); then
+  echo "::error::Release run $run_id published to GitHub Packages, but '$tag' is not a tag."
+  exit 1
+fi
+read -r object_type tag_commit <<< "$tag_object"
+if [ "$object_type" = "tag" ]; then
+  tag_commit=$(gh api "repos/$repo/git/tags/$tag_commit" --jq '.object.sha')
+fi
 if [ "$tag_commit" != "$head_sha" ]; then
-  echo "::error::Release run $run_id published to GitHub Packages, but '$tag' is not a tag at $head_sha."
+  echo "::error::Release run $run_id published to GitHub Packages, but tag '$tag' does not point at $head_sha."
   exit 1
 fi
 
