@@ -48,6 +48,13 @@ jobs:
       - name: Check that each package contains its PDB
         run: bash .github/scripts/check-package-symbols.sh
 
+      - name: Check that a new class library restores, builds, and publishes against the packages
+        run: |
+          read -r plugin_id _ <<< "${PACKAGE_IDS:?}"
+          VERSION=$(dotnet msbuild "$plugin_id/$plugin_id.csproj" -nologo -getProperty:Version | tr -d '\r')
+          export VERSION
+          bash .github/scripts/check-package-consumer.sh
+
       - name: Check the release version from RELEASE_REF and the branch fallback
         run: bash .github/scripts/check-release-version-refs.sh
 
