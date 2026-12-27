@@ -25,7 +25,8 @@ if [ "$conclusion" != "success" ]; then
   skip "The '$publish_job' job in release run $run_id concluded '${conclusion:-missing}'."
 fi
 
-read -r tag head_sha <<< "$(gh api "repos/$repo/actions/runs/$run_id" --jq '[.head_branch, .head_sha] | @tsv')"
+run_info=$(gh api "repos/$repo/actions/runs/$run_id" --jq '[.head_branch, .head_sha] | @tsv')
+read -r tag head_sha <<< "$run_info"
 
 # Resolve the tag ref itself, so a branch or commit SHA with the same name is not accepted as a tag.
 # A missing tag ref fails the lookup and stops the script.
