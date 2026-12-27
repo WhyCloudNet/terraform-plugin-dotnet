@@ -11,6 +11,17 @@ Write custom Terraform providers in C#. See the samples directory for an example
 | [`StudioWhy.Terraform.Plugin.Annotations`](StudioWhy.Terraform.Plugin.Annotations/) | Attributes that describe Terraform provider schemas. |
 | [`StudioWhy.Terraform.Plugin.Testing`](StudioWhy.Terraform.Plugin.Testing/) | Support for writing functional tests for Terraform providers with NUnit. |
 
+### Installing from NuGet.org
+
+The packages are published to [NuGet.org](https://www.nuget.org/). No authentication or extra package
+source is needed, because NuGet.org is a default source:
+
+```bash
+dotnet add package StudioWhy.Terraform.Plugin
+dotnet add package StudioWhy.Terraform.Plugin.Annotations
+dotnet add package StudioWhy.Terraform.Plugin.Testing
+```
+
 ### Installing from GitHub Packages
 
 The packages are published to [GitHub Packages](https://github.com/orgs/WhyCloudNet/packages) at
@@ -55,11 +66,13 @@ Alternatively, reference the projects directly, as the samples do.
 `master` is the default branch for development and releases.
 
 Push a tag named `vX.Y.Z` (for example, `v0.2.0`) — or manually trigger the
-[release workflow](.github/workflows/release.yml) against a `v*` tag — to build all three packages with version
+[release workflow](.github/workflows/release.yaml) against a `v*` tag — to build all three packages with version
 `X.Y.Z`. Prerelease tags such as `v0.2.0-beta.1` produce the corresponding prerelease version (`0.2.0-beta.1`).
 The release workflow fails on malformed tags and checks that every package matches the tag and restores in a clean
 consumer project before attaching the `.nupkg` and `.snupkg` files to the GitHub release and publishing the
-`.nupkg` files to GitHub Packages. Manually running the release workflow against a branch performs a dry run
+`.nupkg` files to GitHub Packages. After the GitHub Packages publishing succeeds, the
+[NuGet.org release workflow](.github/workflows/release-nuget.yaml) publishes the same `.nupkg` files and their
+`.snupkg` symbol packages to NuGet.org, using trusted publishing. Manually running the release workflow against a branch performs a dry run
 without creating a release or publishing packages.
 
 Builds without a release tag use the development prerelease version `0.2.0-dev`. To build and pack a specific
