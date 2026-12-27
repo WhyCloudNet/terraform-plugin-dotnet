@@ -1,9 +1,11 @@
 #!/bin/bash
-# Checks that the packed packages in $PACKAGE_DIR exactly match the version for the ref in $GITHUB_REF.
+# Checks that the packed packages in $PACKAGE_DIR exactly match the version for the ref in $RELEASE_REF,
+# or in $GITHUB_REF when $RELEASE_REF is not set.
 # Writes version=<version> to $GITHUB_OUTPUT. Run from the repository root.
 set -euo pipefail
 read -r plugin_id annotations_id testing_id <<< "${PACKAGE_IDS:?}"
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+release_ref=${RELEASE_REF:-${GITHUB_REF:?}}
 expected=$(bash "$script_dir/get-release-version.sh")
 
 for id in "$plugin_id" "$annotations_id" "$testing_id"; do
@@ -15,7 +17,7 @@ for id in "$plugin_id" "$annotations_id" "$testing_id"; do
   version=$(basename "$nupkg" .nupkg)
   version=${version#"$id."}
   if [ "$version" != "$expected" ]; then
-    echo "::error::$id is version $version, expected $expected for $GITHUB_REF"
+    echo "::error::$id is version $version, expected $expected for $release_ref"
     exit 1
   fi
   if [ ! -f "$PACKAGE_DIR/$id.$version.snupkg" ]; then
@@ -25,7 +27,7 @@ for id in "$plugin_id" "$annotations_id" "$testing_id"; do
   for package in "$nupkg" "$PACKAGE_DIR/$id.$version.snupkg"; do
     metadata=$(python3 "$script_dir/nuspec-version.py" "$package")
     if [ "$metadata" != "$expected" ]; then
-      echo "::error::$package contains version '$metadata', expected $expected for $GITHUB_REF"
+      echo "::error::$package contains version '$metadata', expected $expected for $release_ref"
       exit 1
     fi
   done
