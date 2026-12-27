@@ -1,20 +1,27 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <PackageId>StudioWhy.Terraform.Plugin.Testing</PackageId>
     <Version>0.2.0-dev</Version>
-    <PackageProjectUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</PackageProjectUrl>
-    <RepositoryUrl>https://gitea.studiowhy.net/TERA/terraform-plugin</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <PackageIcon>icon.png</PackageIcon>
     <Description>Support for writing functional tests for Terraform providers.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>SamuelFisher;StudioWhy</Authors>
     <Copyright>Copyright (c) 2021 Samuel Fisher; Copyright (c) 2026 StudioWhy</Copyright>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
     <ProjectReference Include="..\StudioWhy.Terraform.Plugin\StudioWhy.Terraform.Plugin.csproj" />
     <PackageReference Include="NUnit" Version="5.0.0" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    <None Include="..\assets\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
