@@ -63,6 +63,9 @@ jobs:
           done
           ls -l "$PACKAGE_DIR"
 
+      - name: Check that each package contains its PDB
+        run: bash .github/scripts/check-package-symbols.sh
+
       - name: Check the package versions
         id: check-versions
         run: bash .github/scripts/check-package-versions.sh

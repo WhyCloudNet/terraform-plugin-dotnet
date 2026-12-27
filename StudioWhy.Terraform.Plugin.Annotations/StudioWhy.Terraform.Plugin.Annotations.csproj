@@ -12,6 +12,7 @@
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <Deterministic>true</Deterministic>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
     <PackageIcon>icon.png</PackageIcon>
     <Description>Attributes that describe Terraform provider schemas for StudioWhy.Terraform.Plugin.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
