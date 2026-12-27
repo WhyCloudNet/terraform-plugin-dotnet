@@ -14,6 +14,7 @@
     <Deterministic>true</Deterministic>
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
     <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>Attributes that describe Terraform provider schemas for StudioWhy.Terraform.Plugin.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>SamuelFisher;StudioWhy</Authors>
@@ -28,5 +29,6 @@
   <ItemGroup>
     <None Include="..\LICENSE" Pack="true" PackagePath="\" />
     <None Include="..\assets\icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>

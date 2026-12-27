@@ -29,7 +29,7 @@ jobs:
     outputs:
       version: ${{ steps.check-versions.outputs.version }}
     steps:
-      - name: Check out
+      - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Set up .NET 11
@@ -93,7 +93,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out
+      - name: Checkout
         uses: actions/checkout@v7.0.1
 
       - name: Download the packages
@@ -117,9 +117,6 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Check out
-        uses: actions/checkout@v7.0.1
-
       - name: Set up .NET 11
         uses: actions/setup-dotnet@v6.1.0
         with:
@@ -132,6 +129,11 @@ jobs:
           path: packages
 
       - name: Publish the packages to GitHub Packages
+        uses: StudioWhyNot/act/common/dotnet/dotnet-push-packages@master
         env:
-          NUGET_AUTH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/publish-github-packages.sh
+          NUGET_API_KEY: ${{ github.token }}
+        with:
+          packageDirectory: packages
+          packageIds: ${{ env.PACKAGE_IDS }}
+          source: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          includeSymbols: "false"

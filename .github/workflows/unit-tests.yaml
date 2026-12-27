@@ -22,7 +22,7 @@ jobs:
       PACKAGE_IDS: StudioWhy.Terraform.Plugin StudioWhy.Terraform.Plugin.Annotations StudioWhy.Terraform.Plugin.Testing
       PACKAGE_DIR: ${{ github.workspace }}/artifacts/packages
     steps:
-      - name: Check out
+      - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
@@ -75,7 +75,7 @@ jobs:
     env:
       TERRAFORM_FILTER: Category=Terraform
     steps:
-      - name: Check out
+      - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
