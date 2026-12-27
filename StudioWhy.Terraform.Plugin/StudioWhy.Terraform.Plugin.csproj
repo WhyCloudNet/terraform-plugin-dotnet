@@ -6,6 +6,9 @@
     <PackageProjectUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</PackageProjectUrl>
     <RepositoryUrl>https://github.com/WhyCloudNet/terraform-plugin-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
     <PackageIcon>icon.png</PackageIcon>
     <Description>Write Terraform providers in C#.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -25,6 +28,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101" PrivateAssets="All" />
     <PackageReference Include="Portable.BouncyCastle" Version="1.9.0" />
     <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
     <PackageReference Include="Serilog.Expressions" Version="5.1.1" />

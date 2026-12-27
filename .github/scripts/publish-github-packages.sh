@@ -1,9 +1,10 @@
 #!/bin/bash
-# Publishes the expected .nupkg files in ./packages (or $PACKAGE_DIR) to GitHub Packages for WhyCloudNet.
+# Publishes the expected .nupkg files in ./packages (or $PACKAGE_DIR) to GitHub Packages for the
+# repository owner ($GITHUB_REPOSITORY_OWNER, set by GitHub Actions).
 # Skips .snupkg symbol packages because GitHub Packages does not support them.
 set -euo pipefail
 
-source_url="https://nuget.pkg.github.com/WhyCloudNet/index.json"
+source_url="https://nuget.pkg.github.com/${GITHUB_REPOSITORY_OWNER:?}/index.json"
 token=${NUGET_AUTH_TOKEN:?}
 package_dir=${PACKAGE_DIR:-packages}
 read -r -a expected_ids <<< "${PACKAGE_IDS:?}"
