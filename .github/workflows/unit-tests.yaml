@@ -48,6 +48,9 @@ jobs:
       - name: Check that each package contains its PDB
         run: bash .github/scripts/check-package-symbols.sh
 
+      - name: Check the release version from RELEASE_REF and the branch fallback
+        run: bash .github/scripts/check-release-version-refs.sh
+
   terraform-tests:
     name: Terraform tests (${{ matrix.tool }} ${{ matrix.leg }})
     needs: build-and-test

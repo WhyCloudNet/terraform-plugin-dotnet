@@ -43,7 +43,7 @@ if [ "$tag_commit" != "$head_sha" ]; then
   exit 1
 fi
 
-version=$(GITHUB_REF="refs/tags/$tag" bash .github/scripts/get-release-version.sh)
+version=$(RELEASE_REF="refs/tags/$tag" bash .github/scripts/get-release-version.sh)
 {
   echo "publish=true"
   echo "tag=$tag"
