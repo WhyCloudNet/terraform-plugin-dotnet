@@ -4,7 +4,6 @@
 # PACKAGE_IDS lists the plugin, annotations and testing package ids. Run from the repository root.
 set -euo pipefail
 read -r -a package_ids <<< "${PACKAGE_IDS:?}"
-framework=$(dotnet msbuild StudioWhy.Terraform.Plugin/StudioWhy.Terraform.Plugin.csproj -nologo -getProperty:TargetFramework | tr -d '\r')
 
 status=0
 for id in "${package_ids[@]}"; do
@@ -15,6 +14,7 @@ for id in "${package_ids[@]}"; do
     status=1
     continue
   fi
+  framework=$(dotnet msbuild "$id/$id.csproj" -nologo -getProperty:TargetFramework | tr -d '\r')
   pdb="lib/$framework/$id.pdb"
   entries=$(unzip -Z1 "$nupkg")
   if grep -Fxq "$pdb" <<< "$entries"; then
