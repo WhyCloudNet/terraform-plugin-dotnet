@@ -92,7 +92,11 @@ jobs:
           user: ${{ vars.NUGET_USER }}
 
       - name: Publish the packages and symbols to NuGet.org
+        uses: StudioWhyNot/act/common/dotnet/dotnet-push-packages@master
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-          PACKAGE_DIR: ${{ github.workspace }}/packages
-        run: bash .github/scripts/publish-nuget-org.sh
+        with:
+          packageDirectory: packages
+          packageIds: ${{ env.PACKAGE_IDS }}
+          source: https://api.nuget.org/v3/index.json
+          includeSymbols: "true"
