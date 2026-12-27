@@ -324,5 +324,5 @@ originally created by Samuel Fisher. For background on the original project, see
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
-- Copyright (c) 2021 Samuel Fisher
-- Copyright (c) 2026 StudioWhy
+- Copyright © 2021 Samuel Fisher
+- Copyright © 2026 StudioWhy
