@@ -41,6 +41,12 @@
   <ItemGroup>
     <None Update="serilog.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <Pack>true</Pack>
+      <PackagePath>buildTransitive\</PackagePath>
+    </None>
+    <None Update="buildTransitive\StudioWhy.Terraform.Plugin.targets">
+      <Pack>true</Pack>
+      <PackagePath>buildTransitive\StudioWhy.Terraform.Plugin.targets</PackagePath>
     </None>
   </ItemGroup>
   <ItemGroup>

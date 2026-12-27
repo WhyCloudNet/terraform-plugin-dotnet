@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)serilog.json"
+          Link="serilog.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Visible="false"
+          Condition="!Exists('$(MSBuildProjectDirectory)\serilog.json')" />
+  </ItemGroup>
+</Project>
