@@ -10,6 +10,8 @@ Do not merge. Do not push to the default branch. Branch name: `bot/<issue-number
 
 Follow this repo's `Directory.Build.props` and `.editorconfig`. StyleCop is on. Warnings are errors. Do not disable a rule to make a change compile.
 
+Follow the C# style guide in [STYLEGUIDE.md](STYLEGUIDE.md).
+
 Do not change `TargetFramework` unless the issue says to.
 
 Do not commit secrets. Plugin tests that need a Terraform binary are container or unit tests, not an excuse to apply a plan to a long-lived host.
