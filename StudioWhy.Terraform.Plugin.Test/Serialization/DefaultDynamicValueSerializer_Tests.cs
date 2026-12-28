@@ -60,7 +60,7 @@ internal class DefaultDynamicValueSerializer_Tests
     }
 
     [Test]
-    public void SerializeMsgPack_ThenDeserializeMsgPack_KeepsEmptyCollectionsAndEmptyStringsApart_FromNull()
+    public void SerializeMsgPack_ThenDeserializeMsgPack_KeepsEmptyCollectionsAndEmptyStringsApartFromNull()
     {
         SerializationExample example = new() { Name = string.Empty, Items = new List<string>(), Counts = new Dictionary<string, int>(), Inner = new SerializationInner() };
 
