@@ -35,7 +35,7 @@ internal class TerraformPluginHost_Tests
     private static IHost Build(params string[] args) => TerraformPluginHost.CreateHostBuilder(args, ProviderName, Register).Build();
 
     [Test]
-    public void CreateHostBuilder_SetsTheProviderNameFromTheArgument()
+    public void CreateHostBuilder_WhenTheProviderNameArgumentIsGiven_SetsTheProviderNameFromTheArgument()
     {
         using IHost host = Build();
 
@@ -59,7 +59,7 @@ internal class TerraformPluginHost_Tests
     }
 
     [Test]
-    public void CreateHostBuilder_ProviderNameArgumentWinsOverTheConfiguredName()
+    public void CreateHostBuilder_WhenTheProviderNameArgumentIsGiven_WinsOverTheConfiguredName()
     {
         using IHost host = Build("--FullProviderName=example.com/other/name");
 
@@ -67,7 +67,7 @@ internal class TerraformPluginHost_Tests
     }
 
     [Test]
-    public void CreateHostBuilder_RegistersACertificateForTheLoopbackAddress()
+    public void CreateHostBuilder_WhenTheAddressIsLoopback_RegistersACertificateForTheLoopbackAddress()
     {
         using IHost host = Build();
 
@@ -79,7 +79,7 @@ internal class TerraformPluginHost_Tests
     }
 
     [Test]
-    public void CreateHostBuilder_RegistersTheCertificateAsASingleton()
+    public void CreateHostBuilder_WhenCalled_RegistersTheCertificateAsASingleton()
     {
         using IHost host = Build();
 
@@ -96,7 +96,7 @@ internal class TerraformPluginHost_Tests
     }
 
     [Test]
-    public void CreateHostBuilder_PassesTheRegistryContextToTheConfigureCallback()
+    public void CreateHostBuilder_WhenCalled_PassesTheRegistryContextToTheConfigureCallback()
     {
         using IHost host = Build();
 
@@ -107,7 +107,7 @@ internal class TerraformPluginHost_Tests
     }
 
     [Test]
-    public void CreateHostBuilder_RegistersTheCoreServicesOfThePlugin()
+    public void CreateHostBuilder_WhenCalled_RegistersTheCoreServicesOfThePlugin()
     {
         using IHost host = Build();
 

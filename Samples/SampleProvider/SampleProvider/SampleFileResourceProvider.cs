@@ -36,7 +36,7 @@ public class SampleFileResourceProvider : IResourceProvider<SampleFileResource>
 
     public async Task<SampleFileResource?> ReadAsync(SampleFileResource resource)
     {
-        var content = await File.ReadAllTextAsync(resource.Path);
+        string content = await File.ReadAllTextAsync(resource.Path);
         resource.Content = content;
         return resource;
     }
@@ -57,7 +57,7 @@ public class SampleFileResourceProvider : IResourceProvider<SampleFileResource>
             throw new TerraformResourceProviderException($"File '{id}' does not exist.");
         }
 
-        var content = await File.ReadAllTextAsync(id);
+        string content = await File.ReadAllTextAsync(id);
 
         return new[]
         {
@@ -77,7 +77,7 @@ public class SampleFileResourceProvider : IResourceProvider<SampleFileResource>
             return content;
         }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
         sb.AppendLine(header);
         sb.Append(content);
         return sb.ToString();

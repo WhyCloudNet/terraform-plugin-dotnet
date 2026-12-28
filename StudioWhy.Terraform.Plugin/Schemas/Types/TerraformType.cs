@@ -55,13 +55,13 @@ public abstract record TerraformType
 
         public override string ToJson()
         {
-            var elementTypes = string.Join(",", ElementTypes.Select(x => x.ToJson()));
+            string elementTypes = string.Join(",", ElementTypes.Select(x => x.ToJson()));
             return $"[\"tuple\",[{elementTypes}]]";
         }
 
         public bool Equals(TfTuple? other)
         {
-            if (other == null)
+            if (other is null)
             {
                 return false;
             }
@@ -76,7 +76,7 @@ public abstract record TerraformType
             {
                 int hash = 17;
 
-                foreach (var element in ElementTypes)
+                foreach (TerraformType element in ElementTypes)
                 {
                     hash = hash * 31 + element.GetHashCode();
                 }
@@ -111,14 +111,14 @@ public abstract record TerraformType
 
         public override string ToJson()
         {
-            var attrTypes = string.Join(",", Attributes.OrderBy(x => x.Key).Select(x => $"\"{x.Key}\":{x.Value.ToJson()}"));
-            var optionalAttrs = string.Join(",", OptionalAttributes.OrderBy(x => x).Select(x => $"\"{x}\""));
+            string attrTypes = string.Join(",", Attributes.OrderBy(x => x.Key).Select(x => $"\"{x.Key}\":{x.Value.ToJson()}"));
+            string optionalAttrs = string.Join(",", OptionalAttributes.OrderBy(x => x).Select(x => $"\"{x}\""));
             return $"[\"object\",{{{attrTypes}}},[{optionalAttrs}]]";
         }
 
         public bool Equals(TfObject? other)
         {
-            if (other == null)
+            if (other is null)
             {
                 return false;
             }
@@ -134,12 +134,12 @@ public abstract record TerraformType
             {
                 int hash = 17;
 
-                foreach (var element in Attributes)
+                foreach (KeyValuePair<string, TerraformType> element in Attributes)
                 {
                     hash = hash * 31 + element.GetHashCode();
                 }
 
-                foreach (var element in OptionalAttributes)
+                foreach (string element in OptionalAttributes)
                 {
                     hash = hash * 31 + element.GetHashCode();
                 }

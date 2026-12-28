@@ -43,7 +43,7 @@ internal class CertificateGenerator_Tests
     }
 
     [Test]
-    public void GeneratePrivateKey_ReturnsAnRsaPrivateKeyOf2048Bits()
+    public void GeneratePrivateKey_WhenCalled_ReturnsAnRsaPrivateKeyOf2048Bits()
     {
         RsaPrivateCrtKeyParameters key = CertificateGenerator.GeneratePrivateKey() as RsaPrivateCrtKeyParameters;
 
@@ -62,14 +62,14 @@ internal class CertificateGenerator_Tests
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_SetsTheSubjectAndTheIssuerFromTheArguments()
+    public void GenerateSelfSignedCertificate_WhenCalled_SetsTheSubjectAndTheIssuerFromTheArguments()
     {
         Assert.That(_certificate.Subject, Is.EqualTo(SubjectName));
         Assert.That(_certificate.Issuer, Is.EqualTo(IssuerName));
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_IsValidFromMidnightUtcTodayForTwoYears()
+    public void GenerateSelfSignedCertificate_WhenCalled_IsValidFromMidnightUtcTodayForTwoYears()
     {
         DateTime notBefore = _certificate.NotBefore.ToUniversalTime();
         DateTime notAfter = _certificate.NotAfter.ToUniversalTime();
@@ -79,7 +79,7 @@ internal class CertificateGenerator_Tests
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_HasAPrivateKeyThatMatchesThePublicKey()
+    public void GenerateSelfSignedCertificate_WhenCalled_HasAPrivateKeyThatMatchesThePublicKey()
     {
         Assert.That(_certificate.HasPrivateKey, Is.True);
         using RSA privateKey = _certificate.GetRSAPrivateKey();
@@ -92,7 +92,7 @@ internal class CertificateGenerator_Tests
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_UsesAnRsaKeyOf2048Bits()
+    public void GenerateSelfSignedCertificate_WhenCalled_UsesAnRsaKeyOf2048Bits()
     {
         using RSA publicKey = _certificate.GetRSAPublicKey();
 
@@ -100,13 +100,13 @@ internal class CertificateGenerator_Tests
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_IsSignedWithSha256AndRsa()
+    public void GenerateSelfSignedCertificate_WhenCalled_IsSignedWithSha256AndRsa()
     {
         Assert.That(_certificate.SignatureAlgorithm.Value, Is.EqualTo(Sha256WithRsaOid));
     }
 
     [Test]
-    public void GenerateSelfSignedCertificate_HasLocalhostAsItsOnlySubjectAlternativeName()
+    public void GenerateSelfSignedCertificate_WhenCalled_HasLocalhostAsItsOnlySubjectAlternativeName()
     {
         X509Extension extension = _certificate.Extensions.Cast<X509Extension>().Single(candidate => candidate.Oid.Value == SubjectAlternativeNameOid);
         X509SubjectAlternativeNameExtension alternativeNames = new X509SubjectAlternativeNameExtension(extension.RawData, extension.Critical);

@@ -20,12 +20,12 @@ public static class TerraformTestInstanceExtensions
 
     public static async Task<TerraformJsonPlan> PlanWithOutputAsync(this ITerraformTestInstance terraform)
     {
-        var tmp = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string tmp = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
         try
         {
             await terraform.RunCommandAsync($"plan -no-color -out=\"{tmp}\"");
-            var jsonPlan = await terraform.RunCommandAsync($"show -json \"{tmp}\"");
+            string jsonPlan = await terraform.RunCommandAsync($"show -json \"{tmp}\"");
             return JsonSerializer.Deserialize<TerraformJsonPlan>(jsonPlan);
         }
         finally

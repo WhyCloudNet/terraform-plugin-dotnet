@@ -13,9 +13,9 @@ public static class HostApplicationLifetimeExtensions
     {
         lifetime.ApplicationStarted.Register(() =>
         {
-            var serverAddress = app.ServerFeatures.Get<IServerAddressesFeature>()?.Addresses.First() ?? throw new InvalidOperationException($"{nameof(IServerAddressesFeature)} not found in {nameof(app.ServerFeatures)}");
-            var serverUri = new Uri(serverAddress);
-            var host = serverUri.Host == "localhost" ? "127.0.0.1" : serverUri.Host;
+            string serverAddress = app.ServerFeatures.Get<IServerAddressesFeature>()?.Addresses.First() ?? throw new InvalidOperationException($"{nameof(IServerAddressesFeature)} not found in {nameof(app.ServerFeatures)}");
+            Uri serverUri = new Uri(serverAddress);
+            string host = serverUri.Host == "localhost" ? "127.0.0.1" : serverUri.Host;
             if (pluginHostOptions.Value.DebugMode)
             {
                 logger.LogInformation("Debug mode enabled (no certificate). Run Terraform with the following environment variable set:");
@@ -23,10 +23,10 @@ public static class HostApplicationLifetimeExtensions
             }
             else
             {
-                var pluginHostCertificate = app.ApplicationServices.GetRequiredService<PluginHostCertificate>();
+                PluginHostCertificate pluginHostCertificate = app.ApplicationServices.GetRequiredService<PluginHostCertificate>();
 
                 // Terraform seems not to like Base64 padding, so we trim
-                var base64EncodedCertificate = Convert.ToBase64String(pluginHostCertificate.Certificate.RawData).TrimEnd('=');
+                string base64EncodedCertificate = Convert.ToBase64String(pluginHostCertificate.Certificate.RawData).TrimEnd('=');
                 logger.LogInformation($"1|5|tcp|{host}:{serverUri.Port}|grpc|{base64EncodedCertificate}");
             }
         });

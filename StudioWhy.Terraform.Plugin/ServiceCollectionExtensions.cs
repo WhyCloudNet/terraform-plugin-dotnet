@@ -35,7 +35,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<TerraformPluginHostOptions>().ValidateDataAnnotations();
         services.AddSingleton<ResourceRegistry>();
 
-        var registryContext = new ServiceCollectionResourceRegistryContext(services);
+        ServiceCollectionResourceRegistryContext registryContext = new ServiceCollectionResourceRegistryContext(services);
         return registryContext;
     }
 

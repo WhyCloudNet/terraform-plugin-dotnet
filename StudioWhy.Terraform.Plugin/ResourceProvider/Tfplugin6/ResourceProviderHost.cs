@@ -29,7 +29,7 @@ class ResourceProviderHost<T>
 
     public async Task<UpgradeResourceState.Types.Response> UpgradeResourceState(UpgradeResourceState.Types.Request request)
     {
-        var upgraded = await _resourceUpgrader.UpgradeResourceStateAsync(request.Version, request.RawState.Json.Memory);
+        T? upgraded = await _resourceUpgrader.UpgradeResourceStateAsync(request.Version, request.RawState.Json.Memory);
 
         // The upgraded state is stored as it is, so it has no unknown values: a computed value that is null stays null.
         // Only a plan may hold unknown values; every other state a host returns goes through the same method.
@@ -44,12 +44,12 @@ class ResourceProviderHost<T>
     public async Task<ReadResource.Types.Response> ReadResource(ReadResource.Types.Request request)
     {
         using ProviderWarningScope warnings = ProviderWarnings.BeginScope();
-        var current = DeserializeDynamicValue(request.CurrentState);
+        T? current = DeserializeDynamicValue(request.CurrentState);
 
-        var read = await _resourceProvider.ReadAsync(current);
+        T? read = await _resourceProvider.ReadAsync(current);
 
         // A read state is stored as it is, so a computed value that is null stays null.
-        var readSerialized = read is null ? null : SerializeDynamicValueWithoutUnknowns(read);
+        DynamicValue? readSerialized = read is null ? null : SerializeDynamicValueWithoutUnknowns(read);
 
         ReadResource.Types.Response response = new ReadResource.Types.Response
         {
@@ -61,8 +61,8 @@ class ResourceProviderHost<T>
 
     public async Task<PlanResourceChange.Types.Response> PlanResourceChange(PlanResourceChange.Types.Request request)
     {
-        var prior = DeserializeDynamicValue(request.PriorState);
-        var proposed = DeserializeDynamicValue(request.ProposedNewState);
+        T? prior = DeserializeDynamicValue(request.PriorState);
+        T? proposed = DeserializeDynamicValue(request.ProposedNewState);
 
         PlanContext<T> context = PlanContextFactory.Create<T>(
             request.Config?.Msgpack.Memory ?? ReadOnlyMemory<byte>.Empty,
@@ -70,8 +70,8 @@ class ResourceProviderHost<T>
             _serializer,
             _attributeResolver);
 
-        var planned = await _resourceProvider.PlanAsync(prior, proposed, context);
-        var plannedSerialized = SerializeDynamicValue(planned);
+        T? planned = await _resourceProvider.PlanAsync(prior, proposed, context);
+        DynamicValue plannedSerialized = SerializeDynamicValue(planned);
 
         PlanResourceChange.Types.Response response = new PlanResourceChange.Types.Response
         {
@@ -88,19 +88,19 @@ class ResourceProviderHost<T>
     public async Task<ApplyResourceChange.Types.Response> ApplyResourceChange(ApplyResourceChange.Types.Request request)
     {
         using ProviderWarningScope warnings = ProviderWarnings.BeginScope();
-        var prior = DeserializeDynamicValue(request.PriorState);
-        var planned = DeserializeDynamicValue(request.PlannedState);
+        T? prior = DeserializeDynamicValue(request.PriorState);
+        T? planned = DeserializeDynamicValue(request.PlannedState);
 
         ApplyResourceChange.Types.Response response = new ApplyResourceChange.Types.Response();
-        if (planned == null)
+        if (planned is null)
         {
             // Delete
             await _resourceProvider.DeleteAsync(prior);
         }
-        else if (prior == null)
+        else if (prior is null)
         {
             // Create
-            var created = await _resourceProvider.CreateAsync(planned);
+            T? created = await _resourceProvider.CreateAsync(planned);
 
             // Every value must be known after an apply, so a computed value that is still null is stored as null.
             response.NewState = SerializeDynamicValueWithoutUnknowns(created);
@@ -108,7 +108,7 @@ class ResourceProviderHost<T>
         else
         {
             // Update
-            var updated = await _resourceProvider.UpdateAsync(prior, planned);
+            T? updated = await _resourceProvider.UpdateAsync(prior, planned);
             response.NewState = SerializeDynamicValueWithoutUnknowns(updated);
         }
 
@@ -118,9 +118,9 @@ class ResourceProviderHost<T>
 
     public async Task<ImportResourceState.Types.Response> ImportResourceState(ImportResourceState.Types.Request request)
     {
-        var imported = await _resourceProvider.ImportAsync(request.Id);
+        IList<T> imported = await _resourceProvider.ImportAsync(request.Id);
 
-        var response = new ImportResourceState.Types.Response();
+        ImportResourceState.Types.Response response = new ImportResourceState.Types.Response();
         response.ImportedResources.AddRange(imported.Select(resource => new ImportResourceState.Types.ImportedResource
         {
             TypeName = request.TypeName,

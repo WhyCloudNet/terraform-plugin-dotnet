@@ -60,7 +60,7 @@ internal class HostApplicationLifetimeExtensions_Tests
     }
 
     [Test]
-    public void InitializeTerraformPlugin_ReturnsTheSameLifetime()
+    public void InitializeTerraformPlugin_WhenCalled_ReturnsTheSameLifetime()
     {
         IHostApplicationLifetime returned = _lifetime.InitializeTerraformPlugin(_logger, CreateApp(), Options.Create(_options));
 

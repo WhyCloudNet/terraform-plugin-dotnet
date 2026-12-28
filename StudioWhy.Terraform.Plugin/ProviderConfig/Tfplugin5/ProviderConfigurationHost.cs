@@ -18,7 +18,7 @@ class ProviderConfigurationHost<T>
 
     public Task ConfigureAsync(Configure.Types.Request request)
     {
-        var config = DeserializeDynamicValue(request.Config);
+        T? config = DeserializeDynamicValue(request.Config);
         return _providerConfigurator.ConfigureAsync(config);
     }
 

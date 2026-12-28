@@ -14,7 +14,7 @@ public static class WebHostBuilderExtensions
     {
         webBuilder.ConfigureKestrel(kestrel =>
         {
-            var debugMode = kestrel.ApplicationServices.GetRequiredService<IOptions<TerraformPluginHostOptions>>().Value.DebugMode;
+            bool debugMode = kestrel.ApplicationServices.GetRequiredService<IOptions<TerraformPluginHostOptions>>().Value.DebugMode;
 
             if (debugMode)
             {
@@ -24,8 +24,8 @@ public static class WebHostBuilderExtensions
             {
                 kestrel.ListenLocalhost(port, x => x.UseHttps(x =>
                 {
-                    var certificate = kestrel.ApplicationServices.GetService<PluginHostCertificate>();
-                    if (certificate == null)
+                    PluginHostCertificate? certificate = kestrel.ApplicationServices.GetService<PluginHostCertificate>();
+                    if (certificate is null)
                     {
                         throw new InvalidOperationException("Debug mode is not enabled, but no certificate was found.");
                     }
@@ -40,7 +40,7 @@ public static class WebHostBuilderExtensions
 
         webBuilder.ConfigureServices(services =>
         {
-            var registryContext = services.AddTerraformResourceRegistry();
+            IResourceRegistryContext registryContext = services.AddTerraformResourceRegistry();
             configureRegistry(services, registryContext);
         });
 

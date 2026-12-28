@@ -29,7 +29,7 @@ public class UpgradableResourceProvider : IResourceProvider<UpgradableResourceV2
     public Task<UpgradableResourceV2?> ReadAsync(UpgradableResourceV2 resource)
     {
         // Do nothing
-        return Task.FromResult(resource)!;
+        return Task.FromResult<UpgradableResourceV2?>(resource);
     }
 
     public Task<UpgradableResourceV2> UpdateAsync(UpgradableResourceV2? prior, UpgradableResourceV2 planned)

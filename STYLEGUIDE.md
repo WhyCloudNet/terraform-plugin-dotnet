@@ -2,7 +2,7 @@
 
 This guide is for anyone who edits this repository, whether a person or a bot. It is self-contained: follow it together with the repository files it names, and you do not need any other style document.
 
-The rules below apply to new and changed code. Existing code that does not follow a rule is not a reason to restyle it in an unrelated change.
+All C# code in this repository, including production code, tests, and samples, follows the rules below. A later change should not restyle code that already follows them.
 
 ## General
 

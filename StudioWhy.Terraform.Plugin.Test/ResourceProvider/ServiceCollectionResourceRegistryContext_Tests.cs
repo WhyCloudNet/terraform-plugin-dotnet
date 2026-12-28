@@ -25,7 +25,7 @@ internal class ServiceCollectionResourceRegistryContext_Tests
     }
 
     [Test]
-    public void RegisterResource_AddsARegistrationWithTheNameAndTheType()
+    public void RegisterResource_WhenAResourceIsRegistered_AddsARegistrationWithTheNameAndTheType()
     {
         _context.RegisterResource<ProtocolTestObject>(ResourceName);
 
@@ -34,7 +34,7 @@ internal class ServiceCollectionResourceRegistryContext_Tests
     }
 
     [Test]
-    public void RegisterDataSource_AddsARegistrationWithTheNameAndTheType()
+    public void RegisterDataSource_WhenADataSourceIsRegistered_AddsARegistrationWithTheNameAndTheType()
     {
         _context.RegisterDataSource<ProtocolTestObject>(DataSourceName);
 
@@ -43,7 +43,7 @@ internal class ServiceCollectionResourceRegistryContext_Tests
     }
 
     [Test]
-    public void RegisterResource_DoesNotAddADataSourceRegistration()
+    public void RegisterResource_WhenAResourceIsRegistered_DoesNotAddADataSourceRegistration()
     {
         _context.RegisterResource<ProtocolTestObject>(ResourceName);
 

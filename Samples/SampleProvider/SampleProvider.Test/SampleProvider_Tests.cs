@@ -7,6 +7,7 @@ using NUnit.Framework;
 using StudioWhy.Terraform.Plugin;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Testing;
+using StudioWhy.Terraform.Plugin.Testing.Json;
 
 namespace SampleProvider.Test;
 
@@ -33,9 +34,9 @@ public class SampleProvider_Tests : TerraformProviderFixtureBase
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
-        var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
-        var fileContent = "this is a test";
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
+        string fileContent = "this is a test";
 
         await File.WriteAllTextAsync(resourcePath, $@"
 resource ""{ProviderName}_file"" ""demo_file"" {{
@@ -56,8 +57,8 @@ content = ""{fileContent}""
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
-        var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
 
         await File.WriteAllTextAsync(resourcePath, $@"
 resource ""{ProviderName}_file"" ""demo_file"" {{
@@ -69,7 +70,7 @@ content = ""Content 1""
         await terraform.PlanAsync();
         await terraform.ApplyAsync();
 
-        var updatedContent = "Content 2";
+        string updatedContent = "Content 2";
         await File.WriteAllTextAsync(resourcePath, $@"
 resource ""{ProviderName}_file"" ""demo_file"" {{
 path = ""{testFilePath.Replace("\\", "\\\\")}""
@@ -89,8 +90,8 @@ content = ""{updatedContent}""
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
-        var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
 
         await File.WriteAllTextAsync(resourcePath, $@"
 resource ""{ProviderName}_file"" ""demo_file"" {{
@@ -113,10 +114,10 @@ content = ""Content""
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourceAddress = $"{ProviderName}_file.imported";
+        string resourceAddress = $"{ProviderName}_file.imported";
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "imported.tf");
-        var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
+        string resourcePath = Path.Combine(terraform.WorkDir, "imported.tf");
+        string testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
         await File.WriteAllTextAsync(testFilePath, "Something to import.");
 
         await File.WriteAllTextAsync(resourcePath, $@"
@@ -128,7 +129,7 @@ content = ""Something to import.""
 
         await terraform.ImportAsync(resourceAddress, testFilePath);
 
-        var changes = await terraform.PlanWithOutputAsync();
+        TerraformJsonPlan changes = await terraform.PlanWithOutputAsync();
         Assert.That(changes.ResourceChanges.SelectMany(x => x.Change.Actions).All(x => x == "no-op"), Is.True);
     }
 
@@ -143,9 +144,9 @@ provider ""{ProviderName}"" {{
 }}
 ");
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
-        var testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
-        var fileContent = "this is a test";
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string testFilePath = Path.Combine(terraform.WorkDir, "test.txt");
+        string fileContent = "this is a test";
 
         await File.WriteAllTextAsync(resourcePath, $@"
 resource ""{ProviderName}_file"" ""demo_file"" {{

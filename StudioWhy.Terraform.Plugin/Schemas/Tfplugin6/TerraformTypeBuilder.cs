@@ -63,19 +63,19 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
             .GroupBy(x => x.GetGenericTypeDefinition())
             .ToDictionary(x => x.Key, x => x.First());
 
-        if (genericInterfaces.TryGetValue(typeof(IDictionary<,>), out var dictType))
+        if (genericInterfaces.TryGetValue(typeof(IDictionary<,>), out Type? dictType))
         {
             TerraformType valueType = GetTerraformType(dictType.GenericTypeArguments[1]);
             return new TerraformType.TfMap(valueType);
         }
 
-        if (genericInterfaces.TryGetValue(typeof(ISet<>), out var setType))
+        if (genericInterfaces.TryGetValue(typeof(ISet<>), out Type? setType))
         {
             TerraformType elementType = GetTerraformType(setType.GenericTypeArguments.Single());
             return new TerraformType.TfSet(elementType);
         }
 
-        if (genericInterfaces.TryGetValue(typeof(ICollection<>), out var collectionType))
+        if (genericInterfaces.TryGetValue(typeof(ICollection<>), out Type? collectionType))
         {
             TerraformType elementType = GetTerraformType(collectionType.GenericTypeArguments.Single());
             return new TerraformType.TfList(elementType);
@@ -104,11 +104,11 @@ public class TerraformTypeBuilder : ITerraformTypeBuilder
             throw new InvalidOperationException($"Type {t.Name} is represented as a Terraform object, but is missing a {nameof(MessagePackObjectAttribute)} attribute.");
         }
 
-        var properties = t.GetProperties().Where(prop => prop.GetCustomAttribute<IgnoreMemberAttribute>() is null);
-        var attrTypes = properties.ToDictionary(
+        IEnumerable<PropertyInfo> properties = t.GetProperties().Where(prop => prop.GetCustomAttribute<IgnoreMemberAttribute>() is null);
+        Dictionary<string, TerraformType> attrTypes = properties.ToDictionary(
             prop => prop.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {prop.Name} in {t.Name}."),
             prop => GetTerraformType(prop.PropertyType));
-        var optionalAttrs = properties.Where(x => !ITerraformTypeBuilder.IsRequiredAttribute(x)).Select(x => x.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {x.Name} in {t.Name}.")).ToList();
+        List<string> optionalAttrs = properties.Where(x => !ITerraformTypeBuilder.IsRequiredAttribute(x)).Select(x => x.GetCustomAttribute<KeyAttribute>()?.StringKey ?? throw new InvalidOperationException($"Missing {nameof(KeyAttribute)} on {x.Name} in {t.Name}.")).ToList();
         return new TerraformType.TfObject(attrTypes.ToImmutableDictionary(), optionalAttrs.ToImmutableHashSet());
     }
 }
