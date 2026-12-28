@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Testing;
+using StudioWhy.Terraform.Plugin.Testing.Json;
 
 namespace StudioWhy.Terraform.Plugin.Test.Functional;
 
@@ -31,7 +32,7 @@ public class TerraformResource_Tests : TerraformProviderFixtureBase
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
         await File.WriteAllTextAsync(resourcePath, """
             resource "test_resource" "test" {
@@ -65,14 +66,14 @@ public class TerraformResource_Tests : TerraformProviderFixtureBase
             }
             """);
 
-        var plan = await terraform.PlanWithOutputAsync();
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
 
         Assert.That(plan.ResourceChanges, Has.Count.EqualTo(1));
         Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo("create"));
         Assert.That(plan.ResourceChanges.Single().Change.Before.ValueKind, Is.EqualTo(JsonValueKind.Null));
 
-        var after = JsonSerializer.Serialize(plan.ResourceChanges.Single().Change.After, new JsonSerializerOptions() { WriteIndented = true });
-        var expected = """
+        string after = JsonSerializer.Serialize(plan.ResourceChanges.Single().Change.After, new JsonSerializerOptions() { WriteIndented = true });
+        string expected = """
             {
               "boolean_attribute": true,
               "double_attribute": 1,
@@ -126,7 +127,7 @@ public class TerraformResource_Tests : TerraformProviderFixtureBase
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
         await File.WriteAllTextAsync(resourcePath, """
             resource "test_resource" "test" {
@@ -141,14 +142,14 @@ public class TerraformResource_Tests : TerraformProviderFixtureBase
             }
             """);
 
-        var plan = await terraform.PlanWithOutputAsync();
+        TerraformJsonPlan plan = await terraform.PlanWithOutputAsync();
 
         Assert.That(plan.ResourceChanges, Has.Count.EqualTo(1));
         Assert.That(plan.ResourceChanges.Single().Change.Actions.Single(), Is.EqualTo("create"));
         Assert.That(plan.ResourceChanges.Single().Change.Before.ValueKind, Is.EqualTo(JsonValueKind.Null));
 
-        var after = JsonSerializer.Serialize(plan.ResourceChanges.Single().Change.After, new JsonSerializerOptions() { WriteIndented = true });
-        var expected = """
+        string after = JsonSerializer.Serialize(plan.ResourceChanges.Single().Change.After, new JsonSerializerOptions() { WriteIndented = true });
+        string expected = """
             {
               "boolean_attribute": null,
               "double_attribute": null,

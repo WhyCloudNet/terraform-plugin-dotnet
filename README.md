@@ -329,6 +329,10 @@ In Visual Studio, you can create a `test.runsettings` file to do this:
 The `StudioWhy.Terraform.Plugin.Testing` package can be used to help with writing
 tests for custom providers. See [`Samples/SampleProvider/SampleProvider.Test`](Samples/SampleProvider/SampleProvider.Test/).
 
+## Contributing
+
+Follow the C# style guide in [STYLEGUIDE.md](STYLEGUIDE.md) when changing code in this repository.
+
 ## Attribution
 
 This project is based on [TerraformPluginDotNet](https://github.com/SamuelFisher/TerraformPluginDotNet),

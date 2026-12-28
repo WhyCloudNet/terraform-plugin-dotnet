@@ -6,6 +6,7 @@ using NUnit.Framework;
 using StudioWhy.Terraform.Plugin;
 using StudioWhy.Terraform.Plugin.ResourceProvider;
 using StudioWhy.Terraform.Plugin.Testing;
+using StudioWhy.Terraform.Plugin.Testing.Json;
 
 namespace DataSourceProvider.Test;
 
@@ -32,7 +33,7 @@ public class SampleDataSourceProvider_Tests : TerraformProviderFixtureBase
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync();
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
         await File.WriteAllTextAsync(resourcePath, $@"
 data ""{ProviderName}_data"" ""demo_data"" {{
@@ -40,7 +41,7 @@ id = ""test""
 }}
 ");
 
-        var output = await terraform.PlanWithOutputAsync();
+        TerraformJsonPlan output = await terraform.PlanWithOutputAsync();
 
         Assert.That(output.PriorState.Values.RootModule.Resources[0].Values.GetProperty("data").GetString(), Is.EqualTo("No dummy data configured"));
     }
@@ -50,7 +51,7 @@ id = ""test""
     {
         using ITerraformTestInstance terraform = await CreateTerraformAsync(configureProvider: false);
 
-        var resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
+        string resourcePath = Path.Combine(terraform.WorkDir, "file.tf");
 
         await File.WriteAllTextAsync(resourcePath, $@"
 provider ""{ProviderName}"" {{
@@ -63,7 +64,7 @@ id = ""test""
 
 ");
 
-        var output = await terraform.PlanWithOutputAsync();
+        TerraformJsonPlan output = await terraform.PlanWithOutputAsync();
 
         Assert.That(output.PriorState.Values.RootModule.Resources[0].Values.GetProperty("data").GetString(), Is.EqualTo("This is dummy data"));
     }

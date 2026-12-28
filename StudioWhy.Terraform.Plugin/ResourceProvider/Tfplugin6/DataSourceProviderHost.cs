@@ -18,10 +18,10 @@ class DataSourceProviderHost<T>
 
     public async Task<ReadDataSource.Types.Response> ReadDataSource(ReadDataSource.Types.Request request)
     {
-        var current = DeserializeDynamicValue(request.Config);
+        T? current = DeserializeDynamicValue(request.Config);
 
-        var read = await _dataSourceProvider.ReadAsync(current);
-        var readSerialized = read is null ? null : SerializeDynamicValue(read);
+        T? read = await _dataSourceProvider.ReadAsync(current);
+        DynamicValue? readSerialized = read is null ? null : SerializeDynamicValue(read);
 
         return new ReadDataSource.Types.Response
         {

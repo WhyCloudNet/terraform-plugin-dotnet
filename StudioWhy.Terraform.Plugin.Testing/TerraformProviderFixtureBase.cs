@@ -69,7 +69,7 @@ public abstract class TerraformProviderFixtureBase
     [OneTimeTearDown]
     public async Task StopProvider()
     {
-        if (_host != null)
+        if (_host is not null)
         {
             await _host.DisposeAsync();
         }

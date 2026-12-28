@@ -85,7 +85,7 @@ internal class Startup_Tests
     }
 
     [Test]
-    public void ConfigureServices_RegistersTheCoreServicesOfThePlugin()
+    public void ConfigureServices_WhenCalled_RegistersTheCoreServicesOfThePlugin()
     {
         _startup.ConfigureServices(_services);
         _services.AddSingleton<IResourceProvider<ProtocolTestObject>, FakeProviderBackend>();
@@ -95,7 +95,7 @@ internal class Startup_Tests
     }
 
     [Test]
-    public async Task Configure_AnswersTheRootPathWithAnExplanationOfHowToTalkToGrpc()
+    public async Task Configure_WhenTheRootPathIsRequested_AnswersWithAnExplanationOfHowToTalkToGrpc()
     {
         RequestDelegate pipeline = Configure(out ServiceProvider provider);
 
@@ -106,7 +106,7 @@ internal class Startup_Tests
     }
 
     [Test]
-    public async Task Configure_AnswersAnUnknownPathWithNotFound()
+    public async Task Configure_WhenAnUnknownPathIsRequested_AnswersWithNotFound()
     {
         RequestDelegate pipeline = Configure(out ServiceProvider provider);
 
@@ -117,7 +117,7 @@ internal class Startup_Tests
     }
 
     [Test]
-    public void Configure_MapsTheTfplugin6GrpcMethodsAsEndpoints()
+    public void Configure_WhenThePipelineIsBuilt_MapsTheTfplugin6GrpcMethodsAsEndpoints()
     {
         Configure(out ServiceProvider provider);
 
@@ -129,7 +129,7 @@ internal class Startup_Tests
     }
 
     [Test]
-    public void Configure_PrintsTheHandshakeWhenTheApplicationStarts()
+    public void Configure_WhenTheApplicationStarts_PrintsTheHandshake()
     {
         Configure(out ServiceProvider provider);
         Assert.That(_logger.Messages, Is.Empty);

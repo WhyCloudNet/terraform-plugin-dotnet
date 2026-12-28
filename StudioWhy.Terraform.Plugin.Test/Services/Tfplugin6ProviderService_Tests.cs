@@ -47,7 +47,7 @@ internal class Tfplugin6ProviderService_Tests
     }
 
     [Test]
-    public async Task CallFunction_ReturnsAnUnsupportedError()
+    public async Task CallFunction_WhenCalled_ReturnsAnUnsupportedError()
     {
         CallFunction.Types.Response response = await _protocol.Service.CallFunction(new CallFunction.Types.Request(), TestServerCallContext.Instance);
 
@@ -56,7 +56,7 @@ internal class Tfplugin6ProviderService_Tests
     }
 
     [Test]
-    public async Task GetFunctions_ReturnsAnUnsupportedErrorAndNoFunctions()
+    public async Task GetFunctions_WhenCalled_ReturnsAnUnsupportedErrorAndNoFunctions()
     {
         GetFunctions.Types.Response response = await _protocol.Service.GetFunctions(new GetFunctions.Types.Request(), TestServerCallContext.Instance);
 
@@ -67,7 +67,7 @@ internal class Tfplugin6ProviderService_Tests
     }
 
     [Test]
-    public async Task MoveResourceState_ReturnsAnUnsupportedErrorAndNoState()
+    public async Task MoveResourceState_WhenCalled_ReturnsAnUnsupportedErrorAndNoState()
     {
         MoveResourceState.Types.Response response = await _protocol.Service.MoveResourceState(new MoveResourceState.Types.Request(), TestServerCallContext.Instance);
 

@@ -10,12 +10,12 @@ class ResourceRegistry
         IEnumerable<ResourceRegistryRegistration> resourceRegistrations,
         IEnumerable<DataSourceRegistryRegistration> dataSourceRegistrations)
     {
-        foreach (var registration in resourceRegistrations)
+        foreach (ResourceRegistryRegistration registration in resourceRegistrations)
         {
             Schemas.Add(registration.ResourceName, schemaBulder.BuildSchema(registration.Type));
             Types.Add(registration.ResourceName, registration.Type);
         }
-        foreach (var registration in dataSourceRegistrations)
+        foreach (DataSourceRegistryRegistration registration in dataSourceRegistrations)
         {
             DataSchemas.Add(registration.ResourceName, schemaBulder.BuildSchema(registration.Type));
             DataTypes.Add(registration.ResourceName, registration.Type);

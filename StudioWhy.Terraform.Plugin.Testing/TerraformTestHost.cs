@@ -35,7 +35,7 @@ public class TerraformTestHost : IAsyncDisposable
 
     public void Start(string fullProviderName, Action<IServiceCollection, IResourceRegistryContext> configure)
     {
-        if (_host != null)
+        if (_host is not null)
         {
             throw new InvalidOperationException("Host has already been started.");
         }
@@ -55,14 +55,14 @@ public class TerraformTestHost : IAsyncDisposable
 
     public async Task<ITerraformTestInstance> CreateTerraformTestInstanceAsync(string providerName, bool configureProvider = true, bool configureTerraform = true)
     {
-        var workDir = Path.Combine(Path.GetTempPath(), $"StudioWhy.Terraform.Plugin_{Guid.NewGuid()}");
+        string workDir = Path.Combine(Path.GetTempPath(), $"StudioWhy.Terraform.Plugin_{Guid.NewGuid()}");
         Directory.CreateDirectory(workDir);
 
-        var terraform = new TerraformTestInstance(_terraformBin, providerName, _port, workDir);
+        TerraformTestInstance terraform = new TerraformTestInstance(_terraformBin, providerName, _port, workDir);
 
         if (configureProvider || configureTerraform)
         {
-            var configFile = new StringBuilder();
+            StringBuilder configFile = new StringBuilder();
 
             if (configureProvider)
             {
@@ -95,7 +95,7 @@ terraform {{
 
     public async ValueTask DisposeAsync()
     {
-        if (_host == null)
+        if (_host is null)
         {
             return;
         }
@@ -107,12 +107,12 @@ terraform {{
 
     private static int FindFreePort()
     {
-        var port = 0;
-        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        int port = 0;
+        Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
 
         try
         {
-            var endPoint = new IPEndPoint(IPAddress.Loopback, 0);
+            IPEndPoint endPoint = new IPEndPoint(IPAddress.Loopback, 0);
             socket.Bind(endPoint);
             endPoint = (IPEndPoint)socket.LocalEndPoint;
             port = endPoint.Port;

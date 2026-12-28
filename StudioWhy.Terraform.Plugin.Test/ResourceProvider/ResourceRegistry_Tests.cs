@@ -84,7 +84,7 @@ internal class ResourceRegistry_Tests
     }
 
     [Test]
-    public void Constructor_BuildsTheSchemaOfEachRegisteredType()
+    public void Constructor_WhenTypesAreRegistered_BuildsTheSchemaOfEachRegisteredType()
     {
         RegistryView registry = Build(new[] { Resource(ResourceName) }, new[] { DataSource(DataSourceName) });
 

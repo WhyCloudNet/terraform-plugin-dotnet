@@ -37,13 +37,13 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public void AddTerraformPluginCore_ReturnsTheSameCollection()
+    public void AddTerraformPluginCore_WhenCalled_ReturnsTheSameCollection()
     {
         Assert.That(_services.AddTerraformPluginCore(), Is.SameAs(_services));
     }
 
     [Test]
-    public void AddTerraformPluginCore_RegistersTheSchemaAndSerializationServices()
+    public void AddTerraformPluginCore_WhenCalled_RegistersTheSchemaAndSerializationServices()
     {
         _services.AddTerraformPluginCore();
         ServiceProvider provider = BuildWithOptions();
@@ -53,7 +53,7 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public void AddTerraformPluginCore_RegistersTheTransientServicesAsNewInstancesEachTime()
+    public void AddTerraformPluginCore_WhenATransientServiceIsResolvedTwice_RegistersTheTransientServicesAsNewInstancesEachTime()
     {
         _services.AddTerraformPluginCore();
         ServiceProvider provider = BuildWithOptions();
@@ -62,7 +62,7 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public void AddTerraformPluginCore_ResolvesTheHostsOfARegisteredResource()
+    public void AddTerraformPluginCore_WhenAResourceIsRegistered_ResolvesTheHostsOfARegisteredResource()
     {
         _services.AddTerraformPluginCore();
         _services.AddTerraformResourceRegistry().RegisterResource<ProtocolTestObject>(ResourceName);
@@ -75,7 +75,7 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public void AddTerraformResourceRegistry_RegistersTheRegistryAsASingleton()
+    public void AddTerraformResourceRegistry_WhenCalled_RegistersTheRegistryAsASingleton()
     {
         _services.AddTerraformPluginCore();
         _services.AddTerraformResourceRegistry();
@@ -85,7 +85,7 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public void AddTerraformResourceRegistry_ReturnsAContextThatRegistersIntoTheSameCollection()
+    public void AddTerraformResourceRegistry_WhenCalled_ReturnsAContextThatRegistersIntoTheSameCollection()
     {
         _services.AddTerraformPluginCore();
         IResourceRegistryContext context = _services.AddTerraformResourceRegistry();
@@ -134,7 +134,7 @@ internal class ServiceCollectionExtensions_Tests
     }
 
     [Test]
-    public async Task AddTerraformProviderConfigurator_RegistersTheConfiguratorAndTheConfigurationSchema()
+    public async Task AddTerraformProviderConfigurator_WhenCalled_RegistersTheConfiguratorAndTheConfigurationSchema()
     {
         _services.AddTerraformPluginCore();
         _services.AddSingleton<FakeProviderBackend>();

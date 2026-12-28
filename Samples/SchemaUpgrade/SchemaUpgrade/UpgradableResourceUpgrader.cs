@@ -24,8 +24,8 @@ public class UpgradableResourceUpgrader : IResourceUpgrader<UpgradableResourceV2
         {
             case 1:
                 // Upgrade from V1 to V2.
-                var v1 = _serializer.DeserializeJson<UpgradableResourceV1>(json);
-                var v2 = new UpgradableResourceV2
+                UpgradableResourceV1 v1 = _serializer.DeserializeJson<UpgradableResourceV1>(json);
+                UpgradableResourceV2 v2 = new UpgradableResourceV2
                 {
                     Id = v1.Id,
                     Data = v1.Value,

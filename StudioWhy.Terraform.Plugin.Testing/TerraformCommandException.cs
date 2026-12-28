@@ -33,7 +33,7 @@ public class TerraformCommandException : Exception
 
     public override string ToString()
     {
-        var sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
         sb.AppendLine(Message);
         sb.AppendLine();
         sb.AppendLine($"$ terraform {Command}");

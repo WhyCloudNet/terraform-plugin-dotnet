@@ -88,7 +88,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task GetProviderSchema_ListsTheRegisteredResourcesAndDataSources()
+    public async Task GetProviderSchema_WhenResourcesAndDataSourcesAreRegistered_ListsTheRegisteredResourcesAndDataSources()
     {
         ProtocolSchema schema = await _protocol.GetProviderSchemaAsync();
 
@@ -113,7 +113,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ValidateProviderConfig_ReturnsNoDiagnostics()
+    public async Task ValidateProviderConfig_WhenTheConfigurationIsValid_ReturnsNoDiagnostics()
     {
         ProtocolResponse response = await _protocol.ValidateProviderConfigAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
 
@@ -121,7 +121,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ConfigureProvider_PassesTheConfigurationToTheConfigurator()
+    public async Task ConfigureProvider_WhenAConfiguratorIsRegistered_PassesTheConfigurationToTheConfigurator()
     {
         ProtocolResponse response = await _protocol.ConfigureProviderAsync(new ProtocolTestObject { Name = ProtocolTestData.PriorName });
 
@@ -173,7 +173,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ValidateResourceConfig_ReturnsNoDiagnostics()
+    public async Task ValidateResourceConfig_WhenTheConfigurationIsValid_ReturnsNoDiagnostics()
     {
         ProtocolResponse response = await _protocol.ValidateResourceConfigAsync(ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
 
@@ -181,7 +181,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ValidateDataResourceConfig_ReturnsNoDiagnostics()
+    public async Task ValidateDataResourceConfig_WhenTheConfigurationIsValid_ReturnsNoDiagnostics()
     {
         ProtocolResponse response = await _protocol.ValidateDataResourceConfigAsync(ProtocolTestData.DataSourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
 
@@ -189,7 +189,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task PlanResourceChange_ReturnsTheStateTheProviderPlanned()
+    public async Task PlanResourceChange_WhenTheProviderPlansTheChange_ReturnsTheStateTheProviderPlanned()
     {
         ProtocolResponse response = await _protocol.PlanResourceChangeAsync(
             ProtocolTestData.ResourceTypeName, null, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
@@ -240,7 +240,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ReadResource_ReturnsTheStateTheProviderRead()
+    public async Task ReadResource_WhenTheProviderReadsTheResource_ReturnsTheStateTheProviderRead()
     {
         ProtocolResponse response = await _protocol.ReadResourceAsync(
             ProtocolTestData.ResourceTypeName, new ProtocolTestObject { Id = ProtocolTestData.GeneratedId, Name = ProtocolTestData.PriorName });
@@ -263,7 +263,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ImportResourceState_ReturnsTheImportedResources()
+    public async Task ImportResourceState_WhenTheResourceIsImported_ReturnsTheImportedResources()
     {
         ProtocolResponse response = await _protocol.ImportResourceStateAsync(ProtocolTestData.ResourceTypeName, ProtocolTestData.ImportedId);
 
@@ -273,7 +273,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task UpgradeResourceState_PassesTheOldVersionAndStateToTheUpgrader()
+    public async Task UpgradeResourceState_WhenTheStateHasAnOldVersion_PassesTheOldVersionAndStateToTheUpgrader()
     {
         ProtocolResponse response = await _protocol.UpgradeResourceStateAsync(
             ProtocolTestData.ResourceTypeName, ProtocolTestData.OldSchemaVersion, ProtocolTestData.OldStateJson);
@@ -330,7 +330,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task ReadDataSource_ReturnsTheStateTheProviderRead()
+    public async Task ReadDataSource_WhenTheProviderReadsTheDataSource_ReturnsTheStateTheProviderRead()
     {
         ProtocolResponse response = await _protocol.ReadDataSourceAsync(
             ProtocolTestData.DataSourceTypeName, new ProtocolTestObject { Name = ProtocolTestData.PriorName });
@@ -351,7 +351,7 @@ internal class ProviderService_Tests
     }
 
     [Test]
-    public async Task StopProvider_StopsTheApplication()
+    public async Task StopProvider_WhenCalled_StopsTheApplication()
     {
         ProtocolResponse response = await _protocol.StopProviderAsync();
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using NUnit.Framework;
 using StudioWhy.Terraform.Plugin.Schemas.Attributes;
 using StudioWhy.Terraform.Plugin.Testing;
@@ -101,9 +102,17 @@ internal class Tfplugin6SchemaBuilder_Tests
         Assert.That((requiredInt.Optional, requiredInt.Required, requiredInt.Computed), Is.EqualTo((false, true, false)));
 
         Tfplugin6.Schema.Types.Attribute requiredObject = attributes.Single(x => x.Name == "object_1");
-        Assert.That(
-            requiredObject.NestedType.ToString(),
-            Is.EqualTo("""{ "attributes": [ { "name": "required_string", "type": "InN0cmluZyI=", "required": true }, { "name": "nested_int", "type": "Im51bWJlciI=", "optional": true } ], "nesting": "SINGLE" }"""));
+        JsonNode nestedType = JsonNode.Parse(requiredObject.NestedType.ToString());
+        JsonNode expectedNestedType = JsonNode.Parse("""
+            {
+              "attributes": [
+                { "name": "required_string", "type": "InN0cmluZyI=", "required": true },
+                { "name": "nested_int", "type": "Im51bWJlciI=", "optional": true }
+              ],
+              "nesting": "SINGLE"
+            }
+            """);
+        Assert.That(JsonNode.DeepEquals(nestedType, expectedNestedType), Is.True);
         Assert.That(requiredObject.Description, Is.EqualTo("An object."));
         Assert.That((requiredObject.Optional, requiredObject.Required, requiredObject.Computed), Is.EqualTo((false, true, false)));
     }

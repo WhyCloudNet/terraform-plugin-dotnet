@@ -9,7 +9,7 @@ public interface ITerraformTypeBuilder
 
     public static bool IsRequiredAttribute(PropertyInfo property)
     {
-        return property.GetCustomAttribute<RequiredAttribute>() != null ||
-            (property.PropertyType.IsValueType && Nullable.GetUnderlyingType(property.PropertyType) == null);
+        return property.GetCustomAttribute<RequiredAttribute>() is not null ||
+            (property.PropertyType.IsValueType && Nullable.GetUnderlyingType(property.PropertyType) is null);
     }
 }

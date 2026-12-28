@@ -156,7 +156,7 @@ internal class DefaultResourceUpgrader_Tests
     }
 
     [Test]
-    public void DependencyInjection_ResolvesTheDefaultUpgraderForAnyResourceType()
+    public void DependencyInjection_WhenTheServicesAreBuilt_ResolvesTheDefaultUpgraderForAnyResourceType()
     {
         ServiceProvider services = new ServiceCollection()
             .AddTerraformPluginCore()
